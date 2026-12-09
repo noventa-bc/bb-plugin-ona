@@ -18,10 +18,9 @@ only the daemon's routes (its `/internal` calls, `/internal/ws`, the installer
 files and `/health`) and answers 403 to everything else, including bb's user
 API `/api/*`, `/ws` and `/internal/hosts/enroll-key`. Do not try to work around
 it from a devbox. In a thread that runs on a devbox, a `bb` command that calls
-bb's API (for example `bb status`, `bb thread tell` or `bb project list`)
-therefore fails with 403; `bb guide` works, since it reads nothing from the
-server. Put what the parent thread or the user needs in your final response, or
-ask the user to run the command on the machine that runs the bb server.
+bb's API therefore fails with 403: the `bb` commands in this file run on the
+machine that runs the bb server. Put what the parent thread or the user needs
+in your final response, or ask the user to run the command there.
 
 ## One-time setup
 
