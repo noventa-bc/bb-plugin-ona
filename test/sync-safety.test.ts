@@ -176,7 +176,7 @@ async function onFakeClock(fn: () => Promise<void>) {
   }
 }
 
-// bb pages its workspace list (SDK `limit`): a busy workspace past the first page must still hold the box.
+// The plugin reads bb's workspace list in pages: a busy workspace past the first page must still hold the box.
 test("an idle box whose 501st workspace is retiring is kept (fails if the workspace list reads one page)", async () => {
   const ready: WorkspaceView = { status: "ready", lifecycle: { phase: "active", retireAt: null, teardown: null } };
   const retiring: WorkspaceView = { status: "ready", lifecycle: { phase: "retiring", retireAt: NOW, teardown: null } };

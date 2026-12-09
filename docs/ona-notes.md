@@ -171,7 +171,7 @@ Facts checked 2026-10-30 unless marked otherwise. Re-check before relying on the
   every row pages with `offset` until a short page (`ThreadListArgs`, `EnvironmentListArgs`). bb 0.51.0
   applies `limit` and `offset` when given, to threads (`listThreadsShape`,
   `prepareThreadsWithPendingInteractionState`) and to environments (`listEnvironments`), and returns
-  every row without them (`parsePaginationQuery`, and the `threads.list` bullet below; checked 2026-12-09). `allPages` in
+  every row without them (`parsePaginationQuery`; checked 2026-12-09). `allPages` in
   `src/threads.ts` pages both.
 - SDK 0.6.237 requires `routeKind` on a server access provider. bb 0.51.0 accepts `local-network`,
   `private-overlay`, `relay` or `custom`, treats a missing one as `custom`, and, only while bb's `serverRoutes` experiment is on, ranks enabled
