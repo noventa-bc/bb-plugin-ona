@@ -8,7 +8,7 @@ all run in the devbox.
 ## Quick start
 
 ```sh
-bb plugin install https://github.com/noventa-bc/bb-plugin-ona   # 1. install (needs the ona CLI, logged in)
+bb plugin install https://github.com/noventa-bc/bb-plugin-ona                  # 1. install (needs the ona CLI, logged in)
 bb ona setup                                                                   # 2. see what's missing
 bb ona setup --yes                                                             # 3. apply the one-time settings
 bb ona adopt <ona-environment>                                                 # 4a. use an environment you already have
@@ -75,10 +75,10 @@ On each devbox:
 bb plugin install https://github.com/noventa-bc/bb-plugin-ona
 ```
 
-This tracks `main`, and every push to `main` is a release; `bb plugin update`
-follows it. To stay on one release line, add a range:
+This installs the latest commit on `main`, and `bb plugin update` takes each new
+commit on `main`. To stay on one release line, add a range:
 `git:https://github.com/noventa-bc/bb-plugin-ona.git@^<major>.<minor>.0` installs
-the highest matching release tag. On a `0.x` version a caret range matches only
+the highest matching release tag that runs on your bb. On a `0.x` version a caret range matches only
 that minor version: `^0.4.0` matches `0.4.x`, not `0.5.0`.
 
 bb installs the npm dependencies and builds the plugin itself, so you don't need
