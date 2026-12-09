@@ -59,7 +59,7 @@ rules, and troubleshooting stuck boxes: [docs/sync.md](docs/sync.md).
 
 On your Mac:
 
-- bb app **0.48.1 or newer**
+- bb app **0.51.0 or newer**
 - `ona` CLI installed and logged in (`ona login`). bb cannot install it for you,
   because plugin dependencies are npm packages only.
 - `ssh` (built into macOS at `/usr/bin/ssh`)
@@ -90,15 +90,11 @@ bb ona setup          # shows what's missing (changes nothing)
 bb ona setup --yes    # applies it
 ```
 
-It checks that the Ona CLI is installed and logged in, then sets up three
+It checks that the Ona CLI is installed and logged in, then sets up two
 things:
 
 - **Ona SSH config:** lets SSH reach Ona environments by name. This adds an
   Include line to `~/.ssh/config`.
-- **Machine access:** sets bb's default machine access to `direct`, with the
-  server URL `http://127.0.0.1:<your bb port>`. That address is the tunnel end
-  on each devbox. This setting applies to **all** your remote bb machines, not
-  only Ona ones.
 - **GitHub login forwarding:** stops forwarding your Mac's GitHub login to
   devboxes, since Ona already gives them git access. Add
   `--keep-git-credentials` to leave this as it is.
@@ -114,21 +110,13 @@ Run `bb ona setup` again at any time to check that everything is still in place.
    ona environment ssh-config
    ```
 
-2. Point remote machines at your bb server through the tunnel. Find your port
-   with `bb status` (look for `BB_SERVER_URL`); it may not be 38886.
-
-   ```sh
-   bb settings general defaultMachineAccess direct
-   bb settings general machineServerUrl http://127.0.0.1:<your-bb-port>
-   ```
-
-3. Optional: stop forwarding your Mac's GitHub login to devboxes.
+2. Optional: stop forwarding your Mac's GitHub login to devboxes.
 
    ```sh
    bb settings general machineGitCredentialsEnabled false
    ```
 
-4. Check that bb sees the provider:
+3. Check that bb sees the provider:
 
    ```sh
    bb machine providers        # should list: ona  Ona devbox

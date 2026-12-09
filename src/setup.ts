@@ -1,5 +1,5 @@
 // Prerequisite checks and one-time setup: find the ona CLI, confirm it is
-// logged in, and plan/apply the SSH and bb settings the tunnel design needs.
+// logged in, and plan/apply the Ona SSH config and bb's Mac GitHub login setting.
 import type { BbPluginApi } from "@get-bb/plugin-sdk";
 import { execFile, type ExecFileException } from "node:child_process";
 import { accessSync, constants, existsSync, readFileSync } from "node:fs";
@@ -148,13 +148,11 @@ export function onaAvailability(login: OnaLogin | null, sshConfig: () => boolean
 }
 
 export interface GeneralSettings {
-  defaultMachineAccess: string | null;
-  machineServerUrl: string | null;
   machineGitCredentialsEnabled: boolean;
 }
 
 interface SetupStep {
-  id: "ona" | "login" | "ssh-config" | "access" | "server-url" | "git-credentials";
+  id: "ona" | "login" | "ssh-config" | "git-credentials";
   title: string;
   /** ok: nothing to do; change: setup will apply it; blocked: needs the user. */
   state: "ok" | "change" | "blocked";
@@ -167,7 +165,6 @@ export function planSetup(input: {
   login: OnaLogin | null;
   sshConfigured: boolean;
   settings: GeneralSettings;
-  serverUrl: string;
   keepGitCredentials: boolean;
 }): SetupStep[] {
   const steps: SetupStep[] = [];
@@ -206,26 +203,6 @@ export function planSetup(input: {
     );
   }
   const { settings } = input;
-  steps.push(
-    settings.defaultMachineAccess === "direct"
-      ? { id: "access", title: "Default machine access", state: "ok", detail: "direct" }
-      : {
-          id: "access",
-          title: "Default machine access",
-          state: "change",
-          detail: `${settings.defaultMachineAccess ?? "(unset)"} -> direct (applies to all remote bb machines)`,
-        },
-  );
-  steps.push(
-    settings.machineServerUrl === input.serverUrl
-      ? { id: "server-url", title: "Machine server URL", state: "ok", detail: input.serverUrl }
-      : {
-          id: "server-url",
-          title: "Machine server URL",
-          state: "change",
-          detail: `${settings.machineServerUrl ?? "(unset)"} -> ${input.serverUrl} (the tunnel end on each devbox)`,
-        },
-  );
   if (!input.keepGitCredentials) {
     steps.push(
       settings.machineGitCredentialsEnabled
@@ -298,8 +275,6 @@ export function createSetup({
     const root = (parsed.data ?? parsed) as { generalSettings?: Partial<GeneralSettings> };
     const general = root.generalSettings ?? {};
     return {
-      defaultMachineAccess: general.defaultMachineAccess ?? null,
-      machineServerUrl: general.machineServerUrl ?? null,
       machineGitCredentialsEnabled: general.machineGitCredentialsEnabled ?? true,
     };
   }
@@ -312,7 +287,6 @@ export function createSetup({
       login: binary ? await onaLogin(binary, true) : null,
       sshConfigured: sshConfigExists(),
       settings: await readGeneralSettings(),
-      serverUrl: server.loopbackBaseUrl.replace(/\/+$/, ""),
       keepGitCredentials,
     });
   }
@@ -321,13 +295,9 @@ export function createSetup({
     const result =
       step.id === "ssh-config"
         ? await runCommand(resolveOna(), ["environment", "ssh-config"])
-        : step.id === "access"
-          ? await bbCli(["settings", "general", "defaultMachineAccess", "direct"])
-          : step.id === "server-url"
-            ? await bbCli(["settings", "general", "machineServerUrl", server.loopbackBaseUrl.replace(/\/+$/, "")])
-            : step.id === "git-credentials"
-              ? await bbCli(["settings", "general", "machineGitCredentialsEnabled", "false"])
-              : null;
+        : step.id === "git-credentials"
+          ? await bbCli(["settings", "general", "machineGitCredentialsEnabled", "false"])
+          : null;
     if (result === null || result.ok) return null;
     return `${step.title}: ${result.stderr.trim().split("\n").slice(-1)[0]}`;
   }
