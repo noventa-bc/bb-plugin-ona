@@ -338,8 +338,8 @@ export function registerOnaProvider(bb: BbPluginApi, deps: ProviderDeps) {
 
   /** The box's current name: the stored one goes stale after `bb ona rename`. */
   const nameOf = (env: OnaEnvironment, owned: OnaResource) => env.metadata.name ?? owned.envName;
-  // bb 0.51.0 asks a server access provider before it enrolls a new machine; bb before it has no such API, though SDK
-  // 0.6.136's types declare it (checked 2026-12-09).
+  // bb 0.51.0 asks a server access provider before it enrolls a new machine (checked 2026-12-09). The call is optional
+  // for a bb whose API lacks it: SDK 0.6.136's types declare it as always present.
   (bb as Partial<Pick<BbPluginApi, "experimental_serverAccess">>).experimental_serverAccess?.register(
     tunnelServerAccess(bb.pluginId, deps.port),
   );

@@ -4,7 +4,7 @@ import type { ServerAccessProviderDeclaration } from "@get-bb/plugin-sdk";
 const OTHERS =
   "The Ona tunnel serves only Ona devboxes. For other machines, set a server URL reachable by machines in bb's settings.";
 
-/** The machine provider that owns a key bb builds as `JSON.stringify([pluginId, launchKey])`; null if it is not one. */
+/** The plugin that owns a key bb builds as `JSON.stringify([pluginId, launchKey])`; null if it is not one. */
 function ownerOf(key: string): unknown {
   try {
     const parsed: unknown = JSON.parse(key);

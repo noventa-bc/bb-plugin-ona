@@ -529,7 +529,7 @@ test("devboxOf shows a suspended box as suspended (fails if status is a constant
   assert.equal(devboxOf({ ...devboxRow, status: "suspended" }).status, "suspended");
 });
 
-test("registering the provider registers the Ona tunnel as server access (fails if a create gets no grant on bb 0.51.0)", () => {
+test("registering the provider registers the Ona tunnel as server access (fails if nothing is registered)", () => {
   assert.deepEqual([...register({ found: box("RUNNING") }).serverAccess.keys()], ["ona-tunnel"]);
 });
 

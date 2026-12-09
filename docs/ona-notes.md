@@ -124,9 +124,10 @@ Facts checked 2026-10-30 unless marked otherwise. Re-check before relying on the
   - `experimental_machines.bootstrap` (in-process): `createMachineBootstrapApi`, which prepares
     the enrollment, runs the installer through the executor the plugin passes, then waits for the
     connection.
-  - Before it enrolls a new machine, `bootstrap`'s `prepare` (`createMachineEnrollmentService`) asks every server
-    access provider in turn (`orderedServerAccessProviders`, then `acquireGrant`) for the URL the machine reaches bb
-    at, and fails with the first provider's error when none grants one. The plugin answers for its own machines with
+  - Before it enrolls a new machine, `bootstrap`'s `prepare` (`createMachineEnrollmentService`) asks the server
+    access providers in turn (`orderedServerAccessProviders`, then `acquireGrant`) for the URL the machine reaches bb
+    at, and fails with the first provider's error when none grants one; a host that already holds a grant is asked of
+    that grant's provider alone (`anchorCandidates`). The plugin answers for its own machines with
     `tunnelServerAccess` in `src/server-access.ts`. A host bb has seen before is enrolled at once and skips this (bb
     0.51.0, checked 2026-12-09).
   - `experimental_machines.register` (in-process): `validatePluginMachineProviderDeclaration`.
