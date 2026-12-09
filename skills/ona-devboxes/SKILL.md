@@ -17,10 +17,10 @@ Inside a devbox, `http://127.0.0.1:<bb port>` is the proxy, not bb. It forwards
 only the daemon's routes (its `/internal` calls, `/internal/ws`, the installer
 files and `/health`) and answers 403 to everything else, including bb's user
 API `/api/*`, `/ws` and `/internal/hosts/enroll-key`. Do not try to work around
-it from a devbox. In a thread that runs on a devbox, a `bb` command that calls
-bb's API therefore fails with 403: the `bb` commands in this file run on the
-machine that runs the bb server. Put what the parent thread or the user needs
-in your final response, or ask the user to run the command there.
+it from a devbox. A `bb` command that calls bb's API from a thread on a devbox
+gets that 403. The `bb` commands in this file run on the machine that runs the
+bb server. Put what the parent thread or the user needs in your final response,
+or ask the user to run the command there.
 
 ## One-time setup
 
