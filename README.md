@@ -153,9 +153,9 @@ View them with `bb plugin config ona`, and change one with `bb plugin config ona
 
 `codexSqliteHome` and `machineDataDir` reach a box on its next connect (`bb ona reconnect`, a resume or the daemon's restart); `inactivityTimeout` applies to boxes created after the reload.
 
-`codexSqliteHome` and `machineDataDir` exist because Ona devboxes can share an NFS-mounted home. SQLite
-breaks on network filesystems, and bb allows only one machine identity per data
-folder, so both are kept on each devbox's local disk. bb only restarts a daemon
+`codexSqliteHome` and `machineDataDir` exist because Ona devboxes can share an
+NFS-mounted home. SQLite breaks on network filesystems, and bb allows only one
+machine identity per data folder, so both are kept on each devbox's local disk. bb only restarts a daemon
 whose data folder is directly inside `~/.bb-machines`, so the plugin makes
 `~/.bb-machines` a symlink to `machineDataDir`. On a shared home that one
 symlink resolves to each devbox's own disk. If `~/.bb-machines` already exists

@@ -108,7 +108,8 @@ after(async () => {
 
 /**
  * The provider in a fake host. `calls` logs the `get` lookups by id that reach Ona, starts, stops, deletes, the
- * remove's move-aside and every SSH command connect runs; `tunnels`, the ensure and stop calls; `logs`, the host's log;
+ * remove's move-aside and every SSH command connect runs (one no probe names as `unknown <script>`, so a step no test
+ * lists fails that test's call list); `tunnels`, the ensure and stop calls; `logs`, the host's log;
  * `moves`, each move-aside's box, positional args, whether the box's keys were still kept and its tunnel's state when it
  * ran; `connected`,
  * the boxes markConnected ran for; `mark`, `ensure` and `stop`, the tunnel manager's, as another flow opens or bb's

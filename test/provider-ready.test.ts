@@ -102,26 +102,22 @@ test("a reconnect to a stopped box fails at once, naming the box as Ona's latest
 
 // `curl -sf` prints nothing when it fails.
 test("a silent probe's timeout keeps its hint and names no empty reason", async () => {
-  const cases: [Partial<Setup>, string][] = [
-    [
-      { curlExits: [7] },
-      "The devbox could not reach the bb server through the SSH tunnel within 10 minutes. Check `bb plugin logs ona`.",
-    ],
-  ];
-  for (const [setup, message] of cases) {
-    const { resumed } = resume({ found: box("RUNNING"), ...setup });
-    await tick(5_000, 200);
-    await assert.rejects(resumed, { message }, message);
-  }
+  const message =
+    "The devbox could not reach the bb server through the SSH tunnel within 10 minutes. Check `bb plugin logs ona`.";
+  const { resumed } = resume({ found: box("RUNNING"), curlExits: [7] });
+  await tick(5_000, 200);
+  await assert.rejects(resumed, { message });
 });
 
 // Bug: a box whose home folder is never a mount point failed every connect after a 5-minute wait, and a failed
 // create's cleanup then deleted the new box.
-test("a connect goes from the SSH check straight to the tunnel check (fails if it runs a mountpoint probe)", async () => {
+test("a default connect runs only the SSH check, the tunnel check, preflight and bootstrap (fails if a home-mount check runs)", async () => {
   const { resumed, calls } = resume({ found: box("RUNNING") });
   await resumed;
-  const steps = calls.filter((call) => !call.startsWith("get "));
-  assert.deepEqual(steps.slice(0, 2), ["ssh", "curl"]);
+  assert.deepEqual(
+    calls.filter((call) => !call.startsWith("get ")),
+    ["ssh", "curl", "preflight", "bootstrap"],
+  );
 });
 
 // Bug: SSH ran while Ona could not be asked; a failed lookup is unknown (decision 0005).
