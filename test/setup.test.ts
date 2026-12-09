@@ -154,7 +154,8 @@ test("checkOnaLogin keeps the real line before the upgrade notice", async (t) =>
 test("checkOnaLogin with only the upgrade notice shows no notice", async (t) => {
   const { bin } = fakeWhoami(t, `echo '${NOTICE}' >&2; exit 1`);
   const login = await checkOnaLogin(bin);
-  assert.doesNotMatch(!login.ok ? login.message : "", /new version available/);
+  assert.ok(!login.ok);
+  assert.doesNotMatch(login.message, /new version available/);
 });
 
 const goodLogin: OnaLogin = { ok: true, user: "Ada", org: "example.com" };
