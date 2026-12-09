@@ -129,6 +129,13 @@ Facts checked 2026-10-30 unless marked otherwise. Re-check before relying on the
   - `experimental_machines.bootstrap` (in-process): `createMachineBootstrapApi`, which prepares
     the enrollment, runs the installer through the executor the plugin passes, then waits for the
     connection.
+  - Before it enrolls a new machine, `bootstrap`'s `prepare` (`createMachineEnrollmentService`) asks the server
+    access providers in turn (`orderedServerAccessProviders`, then `acquireGrant`) for the URL the machine reaches bb
+    at, and fails with the first provider's error when none grants one; a host pinned to a provider by an earlier
+    successful grant (`serverAccessProviderId`) asks that provider alone while it is still registered
+    (`anchorCandidates`). The plugin answers for its own machines with `tunnelServerAccess` in
+    `src/server-access.ts`. A host bb has seen before is enrolled at once and skips this (bb 0.51.0, checked
+    2026-12-09).
   - `experimental_machines.register` (in-process): `validatePluginMachineProviderDeclaration`.
     The plugin's hook is the `reconcileCleanup` that `validatePluginMachineProviderDeclaration`
     copies from the declaration passed to `experimental_machines.register`.
@@ -222,7 +229,7 @@ Facts checked 2026-10-30 unless marked otherwise. Re-check before relying on the
   `/internal/hosts/enroll`, `/internal/ws` and the server-move downloads built
   from `downloadPath`), both under the app's
   `node_modules/bb-app` (on macOS inside `bb.app/Contents/Resources/app.asar.unpacked`).
-  `src/proxy.ts` lists them (the server's routes checked 2026-11-19 in bb 0.50.1; the daemon's calls checked 2026-11-09 in bb 0.49.0).
+  `src/proxy.ts` lists them (the server's routes and the daemon's route-string calls checked 2026-12-09 in bb 0.51.0).
 - bb 0.49.0's installer (`server/dist/assets/install-machine.sh` under the
   app's `node_modules/bb-app`) refuses, outside `--adopt`, a data folder whose
   `host-id` names another machine, or whose `auth.json` does when `host-id` is
