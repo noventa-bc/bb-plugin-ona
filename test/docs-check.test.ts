@@ -172,6 +172,46 @@ function hintsWithoutReload(text: string): string[] {
   });
 }
 
+const url = "https://github.com/o/r";
+const staleInstalls = [
+  `${url}@^0.3.0`,
+  `${url}@0.4.0`,
+  `${url}@v0.4.0`,
+  `${url}@~0.4.0`,
+  `${url}@>=0.4.0`,
+  `${url}@semver:^0.4.0`,
+  `${url}@^v0.4.0`,
+  `${url}@semver:~v0.4.0`,
+];
+
+test("a `bb plugin install` line with a version range or tag fails the check, each line with the reason", () => {
+  for (const source of staleInstalls) {
+    const r = docsCheck({ ...clean, "README.md": `# Readme\n\n\`\`\`sh\nbb plugin install ${source}\n\`\`\`\n` });
+    assert.equal(r.status, 1, source);
+    assert.match(r.output, /README\.md:4:.*install line with a version/, source);
+  }
+  const prose = docsCheck({ ...clean, "README.md": `# Readme\n\nRun \`bb plugin install  ${url}@^0.3.0\`.\n` });
+  assert.equal(prose.status, 1, "two spaces, inside backticks in prose");
+  const two = docsCheck({
+    ...clean,
+    "README.md": `# Readme\n\n\`\`\`sh\nbb plugin install ${url}@^0.3.0\nbb plugin install ${url}@0.4.0\n\`\`\`\n`,
+  });
+  assert.match(two.output, /README\.md:4:.*install line with a version[^]*README\.md:5:.*install line with a version/);
+});
+
+test("install lines with no version pass: the plain URL, a placeholder, a branch, another tool, a path", () => {
+  const lines = [
+    `bb plugin install ${url}`,
+    `bb plugin install git:${url}.git@^<major>.<minor>.0`,
+    `bb plugin install ${url}@main`,
+    `bb plugin install ${url}@ref:main`,
+    "npm install x@1",
+    "bb plugin install .",
+  ];
+  const r = docsCheck({ ...clean, "README.md": `# Readme\n\n\`\`\`sh\n${lines.join("\n")}\n\`\`\`\n` });
+  assert.equal(r.status, 0, r.output);
+});
+
 test("the docs and the CLI's text name `plugin reload ona` in every `plugin config ona set` sentence (fails if a hint drops it)", () => {
   const offenders = settingHintFiles.flatMap((file) =>
     hintsWithoutReload(readFileSync(join(repo, file), "utf8")).map((sentence) => `${file}: ${sentence}`),
