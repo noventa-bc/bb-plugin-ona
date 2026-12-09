@@ -86,13 +86,6 @@ export default async function plugin(bb: BbPluginApi) {
       default: "/workspaces/.bb-machines",
       experimental_schema: devboxPath,
     },
-    waitForSharedHome: {
-      type: "boolean",
-      label: "Wait for the shared home on devboxes",
-      description:
-        "After a devbox starts, wait until its home folder (shared over NFS) is mounted before starting bb's daemon and agents. Turn off if your Ona environments don't share a home folder. A changed setting applies after `bb plugin reload ona`.",
-      default: true,
-    },
   });
   const {
     onaPath,
@@ -103,7 +96,6 @@ export default async function plugin(bb: BbPluginApi) {
     autoRepair,
     codexSqliteHome,
     machineDataDir,
-    waitForSharedHome,
   } = await settings.get();
 
   // Settings path first, then PATH and common install locations.
@@ -168,7 +160,6 @@ export default async function plugin(bb: BbPluginApi) {
     inactivityTimeout,
     codexSqliteHome,
     machineDataDir,
-    waitForSharedHome,
     port,
     markConnected,
     releasing: new Set(),

@@ -34,9 +34,8 @@ export const adoptedResource = { envId: "env-1", envName: "box", adopted: true, 
  * `rootExits`: the `~/.bb-machines` script's exit codes in turn, the last one repeated.
  * `preflightExit`: the prerequisites check's exit code. Every other command exits 0 unless an option here says
  * otherwise.
- * `sshExits`, `mountExits`, `mkdirExits`, `curlExits`: the SSH, shared-home, Codex folder and tunnel probes' exit codes
- * in turn, the last one repeated (default 0). A failed SSH probe prints "refused". Listing `mountExits` turns the
- * shared-home wait on. `mkdirOutput`: what a failed `mkdir` prints, by default:
+ * `sshExits`, `mkdirExits`, `curlExits`: the SSH, Codex folder and tunnel probes' exit codes in turn, the last one
+ * repeated (default 0). A failed SSH probe prints "refused". `mkdirOutput`: what a failed `mkdir` prints, by default:
  * "mkdir: cannot create directory: Not a directory".
  * `probeExit`: the daemon probe's exit code, or the error its SSH throws (default 0).
  * `codexHome`: the Codex home is set, so connect runs its `mkdir`.
@@ -66,7 +65,6 @@ export type Setup = {
   rootOutput?: string;
   preflightExit?: number;
   sshExits?: number[];
-  mountExits?: number[];
   mkdirExits?: number[];
   mkdirOutput?: string;
   curlExits?: number[];
@@ -110,7 +108,9 @@ after(async () => {
 
 /**
  * The provider in a fake host. `calls` logs the `get` lookups by id that reach Ona, starts, stops, deletes, the
- * remove's move-aside and every SSH command connect runs; `tunnels`, the ensure and stop calls; `logs`, the host's log;
+ * remove's move-aside and every SSH command connect runs (a command the fake has no name for is logged as
+ * `unknown <script>`; a test that asserts its whole call list fails on it); `tunnels`, the ensure and stop calls; `logs`,
+ * the host's log;
  * `moves`, each move-aside's box, positional args, whether the box's keys were still kept and its tunnel's state when it
  * ran; `connected`,
  * the boxes markConnected ran for; `mark`, `ensure` and `stop`, the tunnel manager's, as another flow opens or bb's
@@ -127,7 +127,6 @@ export function register({
   rootOutput = "",
   preflightExit = 0,
   sshExits = [0],
-  mountExits = [],
   mkdirExits = [],
   mkdirOutput = "mkdir: cannot create directory: Not a directory",
   curlExits = [],
@@ -225,7 +224,6 @@ export function register({
     async exec({ command, onOutput }) {
       const probes: [string, string, number[]][] = [
         ["true", "ssh", sshExits],
-        ["mountpoint", "mount", mountExits],
         ["mkdir", "mkdir", mkdirExits],
         ["curl", "curl", curlExits],
         ["bootstrap", "bootstrap", []],
@@ -234,7 +232,7 @@ export function register({
       if (probe) {
         calls.push(probe[1]);
         const exitCode = next(probe[2]) ?? 0;
-        // As the real probes: `ssh` and `mkdir` print why; `mountpoint -q` and `curl -sf` fail silently.
+        // As the real probes: `ssh` and `mkdir` print why; `curl -sf` fails silently.
         if (exitCode !== 0 && probe[1] === "ssh") onOutput("refused");
         if (exitCode !== 0 && probe[1] === "mkdir") onOutput(mkdirOutput);
         return { exitCode };
@@ -262,7 +260,10 @@ export function register({
         if (probeExit instanceof Error) throw probeExit;
         return { exitCode: probeExit };
       }
-      if (command[3] !== "bb-ona-root") return { exitCode: 0 };
+      if (command[3] !== "bb-ona-root") {
+        calls.push(`unknown ${command.slice(2).join(" ")}`);
+        return { exitCode: 0 };
+      }
       calls.push("root");
       onOutput(rootOutput);
       return { exitCode: next(rootExits)! };
@@ -320,7 +321,6 @@ export function register({
     codexSqliteHome: codexHome ? "/local/codex" : "",
     // Listing exit codes turns the `~/.bb-machines` step on.
     machineDataDir: rootExits.length ? "/local/bb" : "",
-    waitForSharedHome: mountExits.length > 0,
     port: () => 1,
     markConnected: async (envId: string) => {
       if (markFails) throw new Error("bb storage is unreachable");
