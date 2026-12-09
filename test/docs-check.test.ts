@@ -225,11 +225,6 @@ test("the reload check counts only the hint's own sentence (fails if a later sen
   assert.equal(hintsWithoutReload("Run `bb plugin config ona set x 1`.").length, 1);
 });
 
-test("SKILL.md's connect-time settings line names the reload (fails if its clause is dropped)", () => {
-  const skill = readFileSync(join(repo, "skills/ona-devboxes/SKILL.md"), "utf8");
-  assert.match(skill, /reach a box on its next connect after `bb plugin reload ona`/);
-});
-
 // The `bb ona` and settings guards read the docs and the source as text, so a doc drifts only by a failing check.
 const read = (file: string) => readFileSync(join(repo, file), "utf8");
 
@@ -285,7 +280,7 @@ test("every setting's description in server.ts names the reload (fails if one la
 test("every setting server.ts declares has a row in README's settings table (fails if a setting lacks its row)", () => {
   const readme = read("README.md");
   const keys = declaredSettings(read("server.ts"));
-  assert.ok(keys.includes("onaPath") && keys.includes("machineDataDir"), `parser found ${keys.join(", ")}`);
+  assert.ok(keys.includes("onaPath") && keys.includes("autoRepair"), `parser found ${keys.join(", ")}`);
   const missing = keys.filter((key) => !new RegExp(`^\\| \`${key}\``, "m").test(readme));
   assert.deepEqual(missing, []);
 });

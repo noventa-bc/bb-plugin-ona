@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { envNameForKey } from "../src/names.ts";
-import { devboxOf, devboxPath, onaRef, resourceSchema } from "../src/provider.ts";
+import { devboxOf, onaRef, resourceSchema } from "../src/provider.ts";
 import { tick, useFakeClock } from "./fake-clock.ts";
 import { adoptedResource, box, cleanBox, connectCalls, lifecycle, register } from "./provider-fake.ts";
 
@@ -474,26 +474,6 @@ test("onaRef refuses a trailing newline and the empty name", () => {
   assert.equal(onaRef.safeParse("").success, false, "empty name");
 });
 
-test("devboxPath accepts exactly a letter, digit, '.', '_', '-' or '/' in a path (fails if one of those is refused, or another character is accepted, such as z, 0-9, >, ~, a backslash or a space)", () => {
-  const printable = Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i));
-  for (const c of [...printable, "\n"]) {
-    assert.equal(devboxPath.safeParse(`/a${c}b`).success, /[A-Za-z0-9._/-]/.test(c), JSON.stringify(c));
-  }
-});
-
-// Bug: devboxPath accepted a '.' or '..' part, so machineDataDir "/.." linked ~/.bb-machines to / on the box.
-test("devboxPath accepts the empty path and names with dots, and refuses a relative path, a root, a trailing or doubled slash, a newline, and a '.' or '..' part (fails if the empty path is refused, or one of those is accepted)", () => {
-  for (const path of ["", "/workspaces/.codex-sqlite-bb", "/a/..b", "/a/b.", "/a/...", "/.a"]) {
-    assert.equal(devboxPath.safeParse(path).success, true, JSON.stringify(path));
-  }
-  for (const path of ["workspaces", "/", "/workspaces/", "//", "/a\n"]) {
-    assert.equal(devboxPath.safeParse(path).success, false, JSON.stringify(path));
-  }
-  for (const path of ["/.", "/..", "/a/..", "/a/../b", "/./a", "/a/."]) {
-    assert.equal(devboxPath.safeParse(path).success, false, JSON.stringify(path));
-  }
-});
-
 test("the daemon probe answers unknown for an exit other than 0 or 1 and for a failed SSH (fails if either reads as no daemon)", async () => {
   for (const [probeExit, alive] of [
     [0, true],
@@ -506,6 +486,16 @@ test("the daemon probe answers unknown for an exit other than 0 or 1 and for a f
     assert.equal(await daemonAlive(adoptedResource, new AbortController().signal), alive, String(probeExit));
     assert.deepEqual(calls, ["probe"]); // one probe and nothing else: an extra SSH or start could wake a stopped box
   }
+});
+
+test("the daemon probe gets /workspaces/.bb-machines and the box's stored legacy data folder, or an empty one (fails if the probe's arguments change)", async () => {
+  const { daemonAlive, probes } = register({ found: box("RUNNING") });
+  await daemonAlive({ ...adoptedResource, dataDir: "/data/bb" }, new AbortController().signal);
+  await daemonAlive(adoptedResource, new AbortController().signal);
+  assert.deepEqual(probes, [
+    ["/workspaces/.bb-machines", "/data/bb"],
+    ["/workspaces/.bb-machines", ""],
+  ]);
 });
 
 const devboxRow = {

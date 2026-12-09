@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { envNameForKey } from "../src/names.ts";
-import { daemonEnv, shellQuote, sshCapture, sshCheck, sshExecutor, TunnelManager } from "../src/ssh.ts";
+import { DAEMON_ENV, shellQuote, sshCapture, sshCheck, sshExecutor, TunnelManager } from "../src/ssh.ts";
 import { pollUntil, sleep } from "../src/time.ts";
 import { enableFakeClock, resetFakeClock, settle, tick } from "./fake-clock.ts";
 
@@ -62,9 +62,8 @@ test("environment names are stable per key", () => {
   assert.match(envNameForKey("k1"), /^[a-z]+-[a-z-]+-[0-9a-f]{4}$/);
 });
 
-test("daemon env keeps Codex SQLite off the shared home only when configured", () => {
-  assert.deepEqual(daemonEnv(""), ["BB_INSTALL_SKIP_SERVICE=1"]);
-  assert.deepEqual(daemonEnv("/workspaces/x"), ["BB_INSTALL_SKIP_SERVICE=1", "CODEX_SQLITE_HOME=/workspaces/x"]);
+test("the daemon's environment only skips bb's service install (fails if it sets any other variable)", () => {
+  assert.deepEqual(DAEMON_ENV, ["BB_INSTALL_SKIP_SERVICE=1"]);
 });
 
 test("a tunnel runs ssh only when its gate says yes, with -R <remote port>:127.0.0.1:<local port> (fails if a no or a throw reaches the box, or -R names a bind address)", async () => {

@@ -434,11 +434,13 @@ export class HostGuard {
 
 /**
  * Remote script for rule 3: exit 0 if a process's command line names a path
- * under ~/.bb-machines (as given and resolved through symlinks), under $1 (as
- * given and resolved), or under $2 (as given and resolved through symlinks; a
+ * under ~/.bb-machines (as given and resolved through symlinks: on some boxes
+ * it is a link to a folder elsewhere), under $1 (as given and resolved; boxes
+ * connected by plugin versions up to 0.23 can run their daemon from it), or
+ * under $2, the legacy data folder (as given and resolved through symlinks; a
  * relative $2 is resolved against $HOME first); 1 if none does; and 2 if the
- * process listing fails or can't be trusted, or a folder path has a newline. The
- * caller treats any other exit, an SSH failure and a timeout as unknown, and
+ * process listing fails or can't be trusted, or a folder path has a newline.
+ * The caller treats any other exit, an SSH failure and a timeout as unknown, and
  * restarts nothing.
  */
 export const DAEMON_PROBE = [

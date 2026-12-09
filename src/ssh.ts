@@ -18,15 +18,9 @@ export function shellQuote(arg: string): string {
  * the agents it launches. Ona dev containers ship systemctl without a running
  * systemd, so bb's installer must run a detached daemon instead of a service.
  */
-export function daemonEnv(codexSqliteHome: string): string[] {
-  const env = ["BB_INSTALL_SKIP_SERVICE=1"];
-  // ~/.codex can sit on a shared NFS home where SQLite WAL corrupts; keep
-  // this instance's Codex state DB on local disk instead.
-  if (codexSqliteHome) env.push(`CODEX_SQLITE_HOME=${codexSqliteHome}`);
-  return env;
-}
+export const DAEMON_ENV = ["BB_INSTALL_SKIP_SERVICE=1"];
 
-export function sshExecutor(sshBinary: string, envId: string, env: string[] = daemonEnv("")): MachineExecutor {
+export function sshExecutor(sshBinary: string, envId: string, env: string[] = DAEMON_ENV): MachineExecutor {
   return {
     exec({ command, stdin, timeoutMs, signal, onOutput }) {
       return new Promise((resolve, reject) => {

@@ -50,16 +50,11 @@ export const resourceSchema = z.object({
 });
 export type OnaResource = z.infer<typeof resourceSchema>;
 
+/** Boxes connected by plugin versions up to 0.23 can run their daemon from this folder (the daemon probe's $1). */
+const OLD_MACHINES_ROOT = "/workspaces/.bb-machines";
+
 /** Ona names/ids passed to the ona CLI: never option-like, no shell metacharacters. */
 export const onaRef = z.string().regex(ONA_NAME_PATTERN, ONA_NAME_MESSAGE);
-
-/** Devbox folder settings end up in remote commands, and `/..` on a box is `/`: plain absolute paths only. */
-export const devboxPath = z
-  .string()
-  .regex(
-    /^(\/(?!\.{1,2}(\/|$))[A-Za-z0-9._-]+)*$/,
-    "use an absolute path of letters, digits, '.', '_' or '-' (or leave empty), with no '.' or '..' part",
-  );
 
 /** A bb machine row as the RPCs show it. */
 export function devboxOf(row: { machine: string; hostId: string; status: string; resource: OnaResource }): Devbox {
@@ -95,16 +90,6 @@ export interface ProviderDeps {
   defaultProject: string;
   /** Applied only to environments this provider creates; adopted ones keep their own. */
   inactivityTimeout: string;
-  /** Local-disk Codex SQLite home on the devbox; empty leaves Codex's default. */
-  codexSqliteHome: string;
-  /**
-   * Local-disk folder that ~/.bb-machines points to on every devbox. bb only
-   * restarts daemons whose data dir sits directly in (realpath of)
-   * ~/.bb-machines, so a symlink keeps bb's layout while each devbox's data
-   * stays on its own disk even when the home is shared over NFS. Empty
-   * leaves ~/.bb-machines alone.
-   */
-  machineDataDir: string;
   port: () => number;
   /**
    * Restart the box's idle window: bb's create and resume, `bb ona resume` and `bb ona reconnect` (src/commands.ts). A
@@ -589,7 +574,7 @@ export function registerOnaProvider(bb: BbPluginApi, deps: ProviderDeps) {
   async function daemonAlive(resource: OnaResource, signal: AbortSignal): Promise<boolean | null> {
     const { exitCode } = await executorFor(deps.sshBinary, resource.envId, [])
       .exec({
-        command: ["bash", "-c", DAEMON_PROBE, "bb-ona-probe", deps.machineDataDir, resource.dataDir ?? ""],
+        command: ["bash", "-c", DAEMON_PROBE, "bb-ona-probe", OLD_MACHINES_ROOT, resource.dataDir ?? ""],
         stdin: "",
         timeoutMs: 15_000,
         signal,
@@ -604,16 +589,8 @@ export function registerOnaProvider(bb: BbPluginApi, deps: ProviderDeps) {
    * Only call it for a box a fresh Ona listing says is RUNNING (SSH starts stopped boxes).
    */
   async function runCollector(envId: string, script: string, ids: string[]): Promise<unknown> {
-    // Login shell for the user's PATH (node, codex); Codex keeps bb's local SQLite home.
-    const command = [
-      "bash",
-      "-lc",
-      '[ -n "$1" ] && export CODEX_SQLITE_HOME="$1"; script="$2"; shift 2; exec node -e "$script" "$@"',
-      "bb-ona-cost",
-      deps.codexSqliteHome,
-      script,
-      ...ids,
-    ];
+    // Login shell for the user's PATH (node, codex).
+    const command = ["bash", "-lc", 'script="$1"; shift; exec node -e "$script" "$@"', "bb-ona-cost", script, ...ids];
     let output = "";
     const { exitCode } = await executorFor(deps.sshBinary, envId, []).exec({
       command,

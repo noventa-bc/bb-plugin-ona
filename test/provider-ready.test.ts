@@ -111,7 +111,7 @@ test("a silent probe's timeout keeps its hint and names no empty reason", async 
 
 // Bug: a box whose home folder is never a mount point failed every connect after a 5-minute wait, and a failed
 // create's cleanup then deleted the new box.
-test("with codexSqliteHome and machineDataDir empty, a connect runs only the SSH check, the tunnel check, preflight and bootstrap (fails if a home-mount check runs)", async () => {
+test("a connect runs only the SSH check, the tunnel check, preflight and bootstrap (fails if any other command runs)", async () => {
   const { resumed, calls } = resume({ found: box("RUNNING") });
   await resumed;
   assert.deepEqual(
@@ -206,11 +206,10 @@ test("Ona unanswerable before an SSH command ends the connect with Ona's error, 
 // box stopped meanwhile was woken (rule 1).
 test("every SSH command in connect asks Ona first, and runs no further once Ona says the box stopped", async () => {
   const stopped = { ...box("STOPPED"), spec: { desiredPhase: "ENVIRONMENT_PHASE_RUNNING" } };
-  const commands = ["ssh", "mkdir", "root", "curl", "preflight", "bootstrap"];
+  const commands = ["ssh", "curl", "preflight", "bootstrap"];
   for (const [i, command] of commands.entries()) {
     const phases = [...Array<string>(2 + i).fill("RUNNING"), stopped];
-    const setup = { rootExits: [0], codexHome: true };
-    const { resumed, calls } = resume({ found: box("RUNNING"), phases, ...setup });
+    const { resumed, calls } = resume({ found: box("RUNNING"), phases });
     await assert.rejects(resumed, /^Error: Ona environment box is not ready: stopped$/, command);
     const before = commands.slice(0, i).flatMap((ran) => ["get RUNNING", ran]);
     assert.deepEqual(calls, ["get RUNNING", "get RUNNING", ...before, "get STOPPED"], command);

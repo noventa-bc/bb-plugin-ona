@@ -38,12 +38,11 @@ async function ready(path: string): Promise<void> {
 }
 
 /**
- * A home whose ~/.bb-machines links to a local-disk folder (as `machineDataDir`
- * sets it up) holding the data folders of machines host-1 and host-10. Each runs
- * a stand-in daemon running `script`, whose command line names the resolved
- * folder as bb's does, or the folder as reached through ~/.bb-machines with
- * `viaLink`. A `sleep` that takes 0.05 s sits beside any fake `ps` a test puts
- * first on PATH. Reaping a killed process before the next listing is a timing
+ * A home whose ~/.bb-machines links to a folder elsewhere, holding the data
+ * folders of machines host-1 and host-10. Each runs a stand-in daemon running
+ * `script`, whose command line names the resolved folder as bb's does, or the
+ * folder as reached through ~/.bb-machines with `viaLink`. A `sleep` that takes
+ * 0.05 s sits beside any fake `ps` a test puts first on PATH. Reaping a killed process before the next listing is a timing
  * assumption that the stop loop's 12 rounds absorb. `remove` runs the script and
  * returns its exit code, or null when a signal ends it.
  * `exitedWithin` waits up to 2 s for daemon i to exit.
