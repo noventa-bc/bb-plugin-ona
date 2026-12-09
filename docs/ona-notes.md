@@ -155,10 +155,10 @@ Facts checked 2026-10-30 unless marked otherwise. Re-check before relying on the
   collector still collects them (`experimental_threadHeaderAction` in the app's
   `index-UJHlXnMg.js`, checked 2026-11-09).
 - SDK 0.6.237 has `experimental_threadAction` on `app.slots` with
-  `placement: "header"` (checked 2026-12-09). A header action is a labelled
-  button with an icon and a `run`, not a component, so it can't show the cost
-  chip. bb places it after the workspace's Open button, and it cannot hide
-  that button, so it cannot replace the hide in `app.tsx`. In bb 0.49.0's thread
+  `placement: "header"`; a header action is a labelled button with an icon and
+  a `run`, not a component, so it can't show the cost chip (checked 2026-12-09).
+  bb places it after the workspace's Open button, and it cannot hide that
+  button, so it cannot replace the hide in `app.tsx` (checked 2026-11-13). In bb 0.49.0's thread
   header (`thread-detail-DObhspNc.js`, checked 2026-11-11) a header action sits
   after that button, and a component header action (`experimental_threadHeaderAction`,
   which `app.tsx` uses for the Editor and the cost chip) sits before it.
@@ -169,11 +169,14 @@ Facts checked 2026-10-30 unless marked otherwise. Re-check before relying on the
   start (checked 2026-11-13, read not run). `app.tsx` hides that warning row.
 - SDK 0.6.237 requires `limit` on `threads.list` and `environments.list`, and a caller that needs
   every row pages with `offset` until a short page (`ThreadListArgs`, `EnvironmentListArgs`). bb 0.51.0
-  returns every row when `limit` is left out, and applies `limit` and `offset` when given
-  (`parsePaginationQuery`, `listEnvironments`; checked 2026-12-09). `allPages` in `src/threads.ts` pages both.
+  applies `limit` and `offset` when given, to threads (`listThreadsShape`,
+  `prepareThreadsWithPendingInteractionState`) and to environments (`listEnvironments`), and returns
+  every row without them (`parsePaginationQuery`, and the `threads.list` bullet below; checked 2026-12-09). `allPages` in
+  `src/threads.ts` pages both.
 - SDK 0.6.237 requires `routeKind` on a server access provider. bb 0.51.0 accepts `local-network`,
-  `private-overlay`, `relay` or `custom`, treats a missing one as `custom`, and ranks enabled routes in that
-  order (`validateServerAccessProviderDeclaration`, `ROUTE_KIND_RANK`; checked 2026-12-09).
+  `private-overlay`, `relay` or `custom`, treats a missing one as `custom`, and, only while bb's `serverRoutes` experiment is on, ranks enabled
+  routes in that order (`validateServerAccessProviderDeclaration`, `ROUTE_KIND_RANK`; with the experiment
+  off `orderedServerAccessProviders` gives every kind rank 0; checked 2026-12-09).
 - SDK 0.6.237 has no `machine_busy` suspend error code (checked 2026-12-09: the
   name occurs nowhere in its typings or `dist`; bb's server does answer with it, see
   the suspend and reconcile bullets).

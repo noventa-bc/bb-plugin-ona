@@ -1,4 +1,4 @@
-// Which threads hold a box busy: read by the status page, the sync pass and the idle release; and the pager bb lists need.
+// Which threads hold a box busy: read by the status page, the sync pass and the idle release.
 /** Threads in these states have an agent turn in flight. */
 const BUSY_THREAD_STATES = new Set(["active", "starting", "stopping", "pending"]);
 
