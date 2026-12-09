@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { envNameForKey } from "../src/names.ts";
-import { daemonEnv, shellQuote, sshCapture, sshExecutor, TunnelManager } from "../src/ssh.ts";
+import { daemonEnv, shellQuote, sshCapture, sshCheck, sshExecutor, TunnelManager } from "../src/ssh.ts";
 import { pollUntil, sleep } from "../src/time.ts";
 import { enableFakeClock, resetFakeClock, settle, tick } from "./fake-clock.ts";
 
@@ -225,4 +225,38 @@ test("a tunnel whose gate throws (Ona can't be asked) asks again every minute", 
   // Bug: a throw waited 10 s like a refusal, so a logged-out or down Ona CLI was called 6 times a minute per tunnel.
   const gate = () => Promise.reject(new Error("ona environment list failed"));
   assert.deepEqual(await askTimes(gate, 120), [0, 60, 120]);
+});
+
+// Bug: the Ona CLI's upgrade notice was shown as the reason a call failed.
+const NOTICE = "[WARN ] new version available - run `brew upgrade ona` to update current=1.0.0 latest=1.0.1";
+
+test("an SSH check keeps the last line that is not the upgrade notice as its reason", async () => {
+  const signal = AbortSignal.timeout(10_000);
+  const real = sshCheck(executor, `echo 'connection refused'; echo '${NOTICE}' >&2; exit 1`, signal, 10_000);
+  assert.equal(await real(), false);
+  assert.equal(real.last, "connection refused");
+  const only = sshCheck(executor, `echo '${NOTICE}' >&2; exit 1`, signal, 10_000);
+  assert.equal(await only(), false);
+  assert.equal(only.last, "");
+});
+
+test("the tunnel's exit log leaves out the upgrade notice and keeps the rest", async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "bb-ona-ssh-"));
+  const ssh = join(dir, "ssh");
+  writeFileSync(ssh, `#!/bin/sh\necho '${NOTICE}' >&2\necho 'Connection closed' >&2\nexit 255\n`, { mode: 0o755 });
+  const warnings: string[] = [];
+  const tunnels = new TunnelManager(
+    ssh,
+    () => 1,
+    () => 2,
+    { ...quiet, warn: (line: string) => warnings.push(line) },
+  );
+  t.after(() => {
+    tunnels.stopAll();
+    rmSync(dir, { recursive: true, force: true });
+  });
+  tunnels.ensure("env-1", tunnels.mark());
+  const signal = AbortSignal.timeout(10_000);
+  assert.ok(await pollUntil(async () => warnings.length > 0, { deadlineMs: 10_000, intervalMs: 20, signal }));
+  assert.equal(warnings[0], "tunnel to env-1 exited (255): Connection closed");
 });

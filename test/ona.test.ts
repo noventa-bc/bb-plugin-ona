@@ -536,3 +536,27 @@ test("boxFacts: an odd start, timeout or activity reads as null, and a count tha
     "0s is kept: auto-stop is off",
   );
 });
+
+// Bug: the Ona CLI's upgrade notice was shown as the reason a call failed.
+const NOTICE = "[WARN ] new version available - run `brew upgrade ona` to update current=1.0.0 latest=1.0.1";
+
+test("a failed call drops the CLI's upgrade notice and keeps the real error line", async () => {
+  setFake({ FAKE_ONA_FAIL: `${NOTICE}\nfailed to authenticate` });
+  await assert.rejects(cli.listEnvironments(), { message: "ona environment list failed: failed to authenticate" });
+});
+
+test("a failed call that printed only the upgrade notice falls back to the exec error", async () => {
+  setFake({ FAKE_ONA_FAIL: NOTICE });
+  await assert.rejects(cli.listEnvironments(), (error: Error) => {
+    assert.match(error.message, /^ona environment list failed: Command failed: \S*fake-ona\.mjs environment list/);
+    assert.doesNotMatch(error.message, /new version available/);
+    return true;
+  });
+});
+
+test("a failed call keeps a [WARN ] line that is not the upgrade notice", async () => {
+  setFake({ FAKE_ONA_FAIL: `${NOTICE}\n[WARN ] environment status: stopping` });
+  await assert.rejects(cli.listEnvironments(), {
+    message: "ona environment list failed: [WARN ] environment status: stopping",
+  });
+});

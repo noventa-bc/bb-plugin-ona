@@ -106,8 +106,12 @@ export class OnaCli {
         { signal, timeout: timeoutMs + ONA_TIMEOUT_GRACE_MS, maxBuffer: 32 * 1024 * 1024 },
         (error, stdout, stderr) => {
           if (error) {
-            const detail = stderr.trim().split("\n").slice(-5).join("\n");
-            reject(new Error(`ona ${args.slice(0, 2).join(" ")} failed: ${detail || error.message}`));
+            const detail = withoutCliNotice(stderr).trim().split("\n").slice(-5).join("\n");
+            reject(
+              new Error(
+                `ona ${args.slice(0, 2).join(" ")} failed: ${detail || withoutCliNotice(error.message).trim()}`,
+              ),
+            );
             return;
           }
           resolve(stdout);
@@ -295,6 +299,16 @@ export function isStopped(env: OnaEnvironment): boolean {
 }
 
 type Readiness = { state: "ready" } | { state: "waiting"; reason: string } | { state: "failed"; message: string };
+
+// The Ona CLI prints this on stderr on every call while an upgrade exists, also through SSH (checked 2026-12-09).
+const CLI_NOTICE = "[WARN ] new version available";
+
+/** `text` without the Ona CLI's upgrade notice lines, so the notice is never shown as a failure's reason. */
+export const withoutCliNotice = (text: string) =>
+  text
+    .split("\n")
+    .filter((line) => !line.startsWith(CLI_NOTICE))
+    .join("\n");
 
 export const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
 

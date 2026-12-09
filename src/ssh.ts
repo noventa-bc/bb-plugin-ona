@@ -3,7 +3,7 @@
 // own loopback address.
 import { spawn } from "node:child_process";
 import type { MachineExecutor, PluginLogger } from "@get-bb/plugin-sdk";
-import { errorText, NotReadyError, sshHost } from "./ona.ts";
+import { errorText, NotReadyError, sshHost, withoutCliNotice } from "./ona.ts";
 import { pollUntil, sleep } from "./time.ts";
 
 const SSH_OPTIONS = ["-o", "BatchMode=yes", "-o", "ServerAliveInterval=15", "-o", "ServerAliveCountMax=3"];
@@ -72,7 +72,7 @@ export function sshCheck(executor: MachineExecutor, script: string, signal: Abor
       try {
         const { exitCode, output } = await sshCapture(executor, script, signal, timeoutMs);
         if (exitCode === 0) return true;
-        check.last = output.trim().split("\n").slice(-1)[0] ?? "";
+        check.last = withoutCliNotice(output).trim().split("\n").slice(-1)[0] ?? "";
       } catch (error) {
         // Ona saying the box isn't ready ends the wait: it is not a failed try.
         if (signal.aborted || error instanceof NotReadyError) throw error;
@@ -255,7 +255,7 @@ export class TunnelManager {
           signal.removeEventListener("abort", onAbort);
           state.connectedAt = null;
           if (!signal.aborted) {
-            this.log.warn(`tunnel to ${envId} exited (${code}): ${stderr.trim().slice(-500)}`);
+            this.log.warn(`tunnel to ${envId} exited (${code}): ${withoutCliNotice(stderr).trim().slice(-500)}`);
           }
           resolve();
         });
