@@ -100,16 +100,12 @@ test("a reconnect to a stopped box fails at once, naming the box as Ona's latest
   await assert.rejects(reconnected, /^Error: Ona environment renamed is not ready: stopped$/);
 });
 
-// `curl -sf` and `mountpoint -q` print nothing when they fail.
+// `curl -sf` prints nothing when it fails.
 test("a silent probe's timeout keeps its hint and names no empty reason", async () => {
   const cases: [Partial<Setup>, string][] = [
     [
       { curlExits: [7] },
       "The devbox could not reach the bb server through the SSH tunnel within 10 minutes. Check `bb plugin logs ona`.",
-    ],
-    [
-      { mountExits: [1] },
-      "The devbox's home folder was not mounted within 5 minutes. If your Ona environments don't share a home folder, turn off the plugin's `waitForSharedHome` setting; a changed setting applies after `bb plugin reload ona`.",
     ],
   ];
   for (const [setup, message] of cases) {
@@ -117,6 +113,15 @@ test("a silent probe's timeout keeps its hint and names no empty reason", async 
     await tick(5_000, 200);
     await assert.rejects(resumed, { message }, message);
   }
+});
+
+// Bug: a box whose home folder is never a mount point failed every connect after a 5-minute wait, and a failed
+// create's cleanup then deleted the new box.
+test("a connect goes from the SSH check straight to the tunnel check (fails if it runs a mountpoint probe)", async () => {
+  const { resumed, calls } = resume({ found: box("RUNNING") });
+  await resumed;
+  const steps = calls.filter((call) => !call.startsWith("get "));
+  assert.deepEqual(steps.slice(0, 2), ["ssh", "curl"]);
 });
 
 // Bug: SSH ran while Ona could not be asked; a failed lookup is unknown (decision 0005).
@@ -205,10 +210,10 @@ test("Ona unanswerable before an SSH command ends the connect with Ona's error, 
 // box stopped meanwhile was woken (rule 1).
 test("every SSH command in connect asks Ona first, and runs no further once Ona says the box stopped", async () => {
   const stopped = { ...box("STOPPED"), spec: { desiredPhase: "ENVIRONMENT_PHASE_RUNNING" } };
-  const commands = ["ssh", "mount", "mkdir", "root", "curl", "preflight", "bootstrap"];
+  const commands = ["ssh", "mkdir", "root", "curl", "preflight", "bootstrap"];
   for (const [i, command] of commands.entries()) {
     const phases = [...Array<string>(2 + i).fill("RUNNING"), stopped];
-    const setup = { mountExits: [0], rootExits: [0], codexHome: true };
+    const setup = { rootExits: [0], codexHome: true };
     const { resumed, calls } = resume({ found: box("RUNNING"), phases, ...setup });
     await assert.rejects(resumed, /^Error: Ona environment box is not ready: stopped$/, command);
     const before = commands.slice(0, i).flatMap((ran) => ["get RUNNING", ran]);

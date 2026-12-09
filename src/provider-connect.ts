@@ -82,25 +82,6 @@ export function connectHelpers(bb: BbPluginApi, deps: ProviderDeps) {
     return true;
   }
 
-  /**
-   * Right after Ona starts a devbox, SSH can work before the shared NFS home is
-   * mounted. Anything started then (the bb daemon, Codex) writes to the
-   * container's own home, which the mount later hides: Codex loses the thread's
-   * rollout and can't resume it. Wait for $HOME to become a mount point.
-   */
-  async function waitForSharedHome(
-    executor: MachineExecutor,
-    report: PluginMachineProviderProgress,
-    signal: AbortSignal,
-  ) {
-    const probe = sshCheck(executor, 'mountpoint -q "$HOME"', signal, CHECK_TIMEOUT_MS);
-    if (await probe()) return;
-    report.step("Waiting for the shared home folder to be mounted");
-    const hint =
-      ". If your Ona environments don't share a home folder, turn off the plugin's `waitForSharedHome` setting; a changed setting applies after `bb plugin reload ona`.";
-    await pollSsh(probe, "The devbox's home folder was not mounted", { minutes: 5, intervalMs: 5_000, signal, hint });
-  }
-
   async function waitForTunnel(executor: MachineExecutor, signal: AbortSignal) {
     const url = `http://127.0.0.1:${deps.port()}/health`;
     const probe = sshCheck(executor, `curl -sf -o /dev/null --max-time 5 ${shellQuote(url)}`, signal, CHECK_TIMEOUT_MS);
@@ -148,7 +129,6 @@ export function connectHelpers(bb: BbPluginApi, deps: ProviderDeps) {
     report.step("Waiting for the dev container to accept SSH");
     const sshUp = sshCheck(executor, "true", signal, CHECK_TIMEOUT_MS);
     await pollSsh(sshUp, "Could not SSH into the devbox", { minutes: 10, intervalMs: 5_000, signal });
-    if (deps.waitForSharedHome) await waitForSharedHome(executor, report, signal);
     if (deps.codexSqliteHome) {
       const folder = deps.codexSqliteHome;
       const { exitCode, output } = await sshCapture(

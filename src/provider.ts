@@ -104,8 +104,6 @@ export interface ProviderDeps {
    * leaves ~/.bb-machines alone.
    */
   machineDataDir: string;
-  /** Hold off starting anything until $HOME is a mount point (shared NFS home). */
-  waitForSharedHome: boolean;
   port: () => number;
   /**
    * Restart the box's idle window: bb's create and resume, `bb ona resume` and `bb ona reconnect` (src/commands.ts). A

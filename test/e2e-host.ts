@@ -81,7 +81,6 @@ export async function startHost(
       settings: {
         onaPath: here("./fake-ona.mjs"),
         sshPath: here("./fake-ssh.sh"),
-        waitForSharedHome: false,
         machineDataDir: "",
         codexSqliteHome: "",
       },
