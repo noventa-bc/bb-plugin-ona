@@ -25,8 +25,8 @@ or ask the user to run the command there.
 ## One-time setup
 
 - `bb ona setup` lists what is missing; `bb ona setup --yes` applies the Ona SSH
-  config and turns off bb's Mac GitHub login forwarding. Ask the user before running it with
-  `--yes`: it changes their SSH config and bb settings.
+  config and turns off bb's Mac GitHub login forwarding. Ask the user before
+  running it with `--yes`: it changes their SSH config and bb settings.
 - Optional: `bb plugin config ona set defaultProject my-app`, then `bb plugin reload ona` once the user agrees (a reload ends any wake, resume or reconnect in flight).
 
 ## Machines

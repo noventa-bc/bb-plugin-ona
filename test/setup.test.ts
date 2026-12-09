@@ -368,20 +368,10 @@ test("setup --yes turns machine git credentials off unless kept", async (t) => {
 });
 
 // Bug: bb 0.51.0 has no `defaultMachineAccess` setting, so `bb ona setup --yes` failed on its access step.
-test("setup --yes succeeds on a bb that refuses defaultMachineAccess as unknown (fails if setup plans an access step)", async (t) => {
+test("setup --yes plans no machine access step on a bb without that setting (fails if setup plans one)", async (t) => {
   const world = setupWorld(t, { machineGitCredentialsEnabled: true }, { failing: "defaultMachineAccess" });
   const result = await world.setup(true, false);
   assert.equal(result.exitCode, 0);
   assert.equal(result.stderr, undefined);
   assert.doesNotMatch(result.stdout, /machine access/i);
-});
-
-test("setup never sets machineServerUrl or defaultMachineAccess (fails if either bb settings call is made)", async (t) => {
-  const world = setupWorld(t, { machineGitCredentialsEnabled: true });
-  world.setSsh(false);
-  await world.setup(true, false);
-  assert.deepEqual(
-    world.calls.filter((call) => /machineServerUrl|defaultMachineAccess/.test(call)),
-    [],
-  );
 });

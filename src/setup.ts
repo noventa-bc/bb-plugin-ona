@@ -1,5 +1,5 @@
 // Prerequisite checks and one-time setup: find the ona CLI, confirm it is
-// logged in, and plan/apply the SSH and bb settings the tunnel design needs.
+// logged in, and plan/apply the Ona SSH config and bb's Mac GitHub login setting.
 import type { BbPluginApi } from "@get-bb/plugin-sdk";
 import { execFile, type ExecFileException } from "node:child_process";
 import { accessSync, constants, existsSync, readFileSync } from "node:fs";
