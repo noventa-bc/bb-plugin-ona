@@ -78,8 +78,9 @@ bb plugin install https://github.com/noventa-bc/bb-plugin-ona
 This installs the latest commit on `main`, and `bb plugin update` takes each new
 commit on `main`. To stay on one release line, add a range:
 `git:https://github.com/noventa-bc/bb-plugin-ona.git@^<major>.<minor>.0` installs
-the highest matching release tag that runs on your bb. On a `0.x` version a caret range matches only
-that minor version: `^0.4.0` matches `0.4.x`, not `0.5.0`.
+the highest matching release tag that runs on your bb. On a `0.x` version a
+caret range matches only that minor version: `^0.4.0` matches `0.4.x`, not
+`0.5.0`.
 
 bb installs the npm dependencies and builds the plugin itself, so you don't need
 Node on your Mac's PATH. Plugins are full-trust code inside bb; only install

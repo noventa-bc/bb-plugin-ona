@@ -46,7 +46,7 @@ done)
 [ -z "$dead" ] || { printf '%s\n' "$dead"; fail=1; }
 
 # An install line with a version goes stale at the next release, so install lines name no version.
-stale=$(markdown_files | tr '\n' '\0' | xargs -0 grep -HnE 'bb plugin install +[^ ]*@(semver:|ref:)?v?[~^<>=]*[0-9]' --)
+stale=$(markdown_files | tr '\n' '\0' | xargs -0 grep -HnE 'bb plugin install +[^ ]*@(semver:|ref:)?[~^<>=]*v?[0-9]' --)
 [ -z "$stale" ] || { printf '%s\n' "$stale" | sed 's/$/: install line with a version; use a placeholder/'; fail=1; }
 
 exit "$fail"

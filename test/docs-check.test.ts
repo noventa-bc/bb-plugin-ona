@@ -180,6 +180,8 @@ const staleInstalls = [
   `${url}@~0.4.0`,
   `${url}@>=0.4.0`,
   `${url}@semver:^0.4.0`,
+  `${url}@^v0.4.0`,
+  `${url}@semver:~v0.4.0`,
 ];
 
 test("a `bb plugin install` line with a version range or tag fails the check, each line with the reason", () => {
