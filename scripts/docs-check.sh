@@ -1,6 +1,7 @@
 #!/bin/sh
 # The Markdown checks docs.yml runs and the pre-commit hook runs too: prettier, the 300-line limits
-# of AGENTS.md and FACTORY.md, and relative links. They check the Markdown git tracks, so a
+# of AGENTS.md and FACTORY.md, relative links, and `bb plugin install` lines that name no version.
+# They check the Markdown git tracks, so a
 # git-ignored file such as .agent/HANDOFF.md is never checked; a root with no .git (a scratch copy)
 # checks every Markdown file on disk. Exit 1 if any check fails.
 #   scripts/docs-check.sh [repo root]
@@ -43,5 +44,9 @@ dead=$(markdown_files | while IFS= read -r f; do
     done
 done)
 [ -z "$dead" ] || { printf '%s\n' "$dead"; fail=1; }
+
+# An install line with a version goes stale at the next release, so install lines name no version.
+stale=$(markdown_files | tr '\n' '\0' | xargs -0 grep -HnE 'bb plugin install +[^ ]*@(semver:|ref:)?[~^<>=]*v?[0-9]' --)
+[ -z "$stale" ] || { printf '%s\n' "$stale" | sed 's/$/: install line with a version; use a placeholder/'; fail=1; }
 
 exit "$fail"

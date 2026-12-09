@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ALL, RELEASE_IDLE } from "../src/reconcile.ts";
+import type { WorkspaceView } from "../src/lifecycle.ts";
 import type { BbHost } from "../src/sync.ts";
 import { enableFakeClock, resetFakeClock, settle, tick } from "./fake-clock.ts";
 import { HOUR, NOW, idle, world } from "./sync-fakes.ts";
@@ -174,3 +175,15 @@ async function onFakeClock(fn: () => Promise<void>) {
     await resetFakeClock();
   }
 }
+
+// The plugin reads bb's workspace list in pages: a busy workspace past the first page must still hold the box.
+test("an idle box whose 501st workspace is retiring is kept (fails if the workspace list reads one page)", async () => {
+  const ready: WorkspaceView = { status: "ready", lifecycle: { phase: "active", retireAt: null, teardown: null } };
+  const retiring: WorkspaceView = { status: "ready", lifecycle: { phase: "retiring", retireAt: NOW, teardown: null } };
+  const released = world([idle("h1", { workspaces: Array.from({ length: 501 }, () => ready) })]);
+  await released.sync.reconcile(new Set([ALL]), { wait: true });
+  assert.deepEqual(released.calls, ["suspend h1"], "501 ready workspaces hold nothing");
+  const kept = world([idle("h1", { workspaces: [...Array.from({ length: 500 }, () => ready), retiring] })]);
+  await kept.sync.reconcile(new Set([ALL]), { wait: true });
+  assert.deepEqual(kept.calls, []);
+});

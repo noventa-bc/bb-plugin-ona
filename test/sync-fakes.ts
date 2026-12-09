@@ -210,21 +210,21 @@ export function world(
           experimental_resume: lifecycleCall("resume", "resuming", "active"),
         },
         threads: {
-          // Like bb: hidden threads only when asked, archived ones dropped when asked.
-          list: async ({ hostId, includeHidden, archived }) => {
+          // Like bb: hidden threads only when asked, archived ones dropped when asked, one page of `limit` rows.
+          list: async ({ hostId, includeHidden, archived, limit, offset }) => {
             const box = byHost.get(hostId);
             if (box?.threadsMs) await tickClock(box.threadsMs);
             const threads = box?.threads ?? [];
             if (threads === "fail") throw new Error("bb is down");
-            return [...threads, ...(includeHidden ? (box?.hiddenThreads ?? []) : [])].filter(
-              (thread) => archived !== false || thread.archivedAt == null,
-            );
+            return [...threads, ...(includeHidden ? (box?.hiddenThreads ?? []) : [])]
+              .filter((thread) => archived !== false || thread.archivedAt == null)
+              .slice(offset, offset + limit);
           },
         },
         environments: {
-          list: async ({ hostId }) => {
+          list: async ({ hostId, limit, offset }) => {
             if (options.workspacesFail === hostId) throw new Error("bb is down");
-            return byHost.get(hostId)?.workspaces ?? [];
+            return (byHost.get(hostId)?.workspaces ?? []).slice(offset, offset + limit);
           },
         },
       },
