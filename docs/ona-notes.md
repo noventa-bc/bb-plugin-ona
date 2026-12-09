@@ -16,6 +16,10 @@ Facts checked 2026-10-30 unless marked otherwise. Re-check before relying on the
 
 ## Ona CLI
 
+- While an upgrade exists, the CLI prints a line that starts with
+  `[WARN ] new version available` on stderr on every call. It also comes through SSH,
+  since the CLI is ssh's proxy command (checked 2026-12-09). `withoutCliNotice` in
+  `src/ona.ts` drops it from quoted errors.
 - `ona --help` lists `--timeout <duration>`, "timeout for the operation
   (default 30s)". Whether it bounds the whole command or each request is not
   verified: `ona environment keep-alive` runs for hours without it. The plugin passes its own

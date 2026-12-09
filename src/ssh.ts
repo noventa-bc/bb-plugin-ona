@@ -72,7 +72,7 @@ export function sshCheck(executor: MachineExecutor, script: string, signal: Abor
       try {
         const { exitCode, output } = await sshCapture(executor, script, signal, timeoutMs);
         if (exitCode === 0) return true;
-        check.last = withoutCliNotice(output).trim().split("\n").slice(-1)[0] ?? "";
+        check.last = output.trim().split("\n").slice(-1)[0] ?? "";
       } catch (error) {
         // Ona saying the box isn't ready ends the wait: it is not a failed try.
         if (signal.aborted || error instanceof NotReadyError) throw error;
@@ -122,7 +122,7 @@ export async function sshCapture(
       output += chunk;
     },
   });
-  return { exitCode, output };
+  return { exitCode, output: withoutCliNotice(output) };
 }
 
 /**

@@ -300,14 +300,11 @@ export function isStopped(env: OnaEnvironment): boolean {
 
 type Readiness = { state: "ready" } | { state: "waiting"; reason: string } | { state: "failed"; message: string };
 
-// The Ona CLI prints this on stderr on every call while an upgrade exists, also through SSH (checked 2026-12-09).
-const CLI_NOTICE = "[WARN ] new version available";
-
-/** `text` without the Ona CLI's upgrade notice lines, so the notice is never shown as a failure's reason. */
+/** `text` without the Ona CLI's upgrade notice lines (`docs/ona-notes.md` "Ona CLI"). */
 export const withoutCliNotice = (text: string) =>
   text
     .split("\n")
-    .filter((line) => !line.startsWith(CLI_NOTICE))
+    .filter((line) => !line.startsWith("[WARN ] new version available"))
     .join("\n");
 
 export const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));

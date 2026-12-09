@@ -143,6 +143,20 @@ test("checkOnaLogin calls a missing CLI or an unexplained failure unknown", asyn
   assert.deepEqual(odd, { ok: false, message: "something odd", reason: "unknown" });
 });
 
+// Bug: the Ona CLI's upgrade notice was shown as the reason a call failed.
+const NOTICE = "[WARN ] new version available - run `brew upgrade ona` to update current=1.0.0 latest=1.0.1";
+
+test("checkOnaLogin keeps the real line before the upgrade notice", async (t) => {
+  const { bin } = fakeWhoami(t, `echo 'something odd' >&2; echo '${NOTICE}' >&2; exit 1`);
+  assert.deepEqual(await checkOnaLogin(bin), { ok: false, message: "something odd", reason: "unknown" });
+});
+
+test("checkOnaLogin with only the upgrade notice shows no notice", async (t) => {
+  const { bin } = fakeWhoami(t, `echo '${NOTICE}' >&2; exit 1`);
+  const login = await checkOnaLogin(bin);
+  assert.doesNotMatch(!login.ok ? login.message : "", /new version available/);
+});
+
 const goodLogin: OnaLogin = { ok: true, user: "Ada", org: "example.com" };
 const rejectedLogin: OnaLogin = { ok: false, message: "not logged in", reason: "auth" };
 const unknownLogin: OnaLogin = { ok: false, message: "something odd", reason: "unknown" };

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -241,19 +241,17 @@ test("an SSH check keeps the last line that is not the upgrade notice as its rea
 });
 
 test("the tunnel's exit log leaves out the upgrade notice and keeps the rest", async (t) => {
-  const dir = mkdtempSync(join(tmpdir(), "bb-ona-ssh-"));
-  const ssh = join(dir, "ssh");
-  writeFileSync(ssh, `#!/bin/sh\necho '${NOTICE}' >&2\necho 'Connection closed' >&2\nexit 255\n`, { mode: 0o755 });
+  process.env.FAKE_SSH_FAIL = `${NOTICE}\nConnection closed`;
   const warnings: string[] = [];
   const tunnels = new TunnelManager(
-    ssh,
+    fakeSsh,
     () => 1,
     () => 2,
     { ...quiet, warn: (line: string) => warnings.push(line) },
   );
   t.after(() => {
     tunnels.stopAll();
-    rmSync(dir, { recursive: true, force: true });
+    delete process.env.FAKE_SSH_FAIL;
   });
   tunnels.ensure("env-1", tunnels.mark());
   const signal = AbortSignal.timeout(10_000);
