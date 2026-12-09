@@ -13,6 +13,8 @@ Facts checked 2026-10-30 unless marked otherwise. Re-check before relying on the
 - Codex records a thread's usage for `account/usage/read` some time after a turn
   ends; about 30 minutes in one observation, checked 2026-11-03. Until then it
   answers `estimatedUsageUsdMicros` 0 with no `groups`.
+- A `bb` command run in a thread on a devbox sends its API calls to the tunnel end, where the proxy answers 403: the
+  plugin's log showed `ona proxy blocked GET /api/v1/...` for `bb status` run that way (bb 0.50.1, checked 2026-11-19).
 
 ## Ona CLI
 
@@ -218,9 +220,6 @@ Facts checked 2026-10-30 unless marked otherwise. Re-check before relying on the
   from `downloadPath`), both under the app's
   `node_modules/bb-app` (on macOS inside `bb.app/Contents/Resources/app.asar.unpacked`).
   `src/proxy.ts` lists them (the server's routes checked 2026-11-19 in bb 0.50.1; the daemon's calls checked 2026-11-09 in bb 0.49.0).
-- A `bb` command run in a thread on a devbox sends its API calls to the tunnel end, where the proxy answers 403: the
-  plugin's log showed `ona proxy blocked GET /api/v1/...` for `bb status` and `bb project` run that way (bb 0.50.1,
-  checked 2026-11-19).
 - bb 0.49.0's installer (`server/dist/assets/install-machine.sh` under the
   app's `node_modules/bb-app`) refuses, outside `--adopt`, a data folder whose
   `host-id` names another machine, or whose `auth.json` does when `host-id` is
