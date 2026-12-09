@@ -41,6 +41,7 @@ test("allows only the installer routes and the daemon's /internal routes", () =>
     ["POST", "/internal/threads/events"],
     ["GET", "/internal/session/interactive-request/withdraw"],
     ["POST", "/internal/session/interactive-request/withdraw/x"],
+    ["POST", "/internal/session/interactive-request/other"],
     ["POST", "/internal/session/withdraw"],
     ["GET", "/internal/plugins/x/host"],
     ["GET", "/internal/plugins/x/host/abc/more"],
