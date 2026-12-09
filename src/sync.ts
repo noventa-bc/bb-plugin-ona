@@ -35,7 +35,7 @@ import {
   shownRunning,
 } from "./reconcile.ts";
 import { createStatusRows } from "./status.ts";
-import { liveThreads, threadStatuses, type LiveThreadsArgs, type ThreadState } from "./threads.ts";
+import { allPages, liveThreads, threadStatuses, type LiveThreadsArgs, type Page, type ThreadState } from "./threads.ts";
 
 export const connectedAtKey = (envId: string) => `connectedAt:${envId}`;
 
@@ -77,7 +77,7 @@ export interface SyncBb {
       experimental_resume(args: { hostId: string }): Promise<BbHost>;
     };
     threads: { list(args: LiveThreadsArgs): Promise<readonly ThreadRecord[]> };
-    environments: { list(args: { hostId: string }): Promise<readonly WorkspaceView[]> };
+    environments: { list(args: { hostId: string } & Page): Promise<readonly WorkspaceView[]> };
   };
   experimental_machines: { getResource(hostId: string): Promise<unknown> };
   storage: {
@@ -361,7 +361,7 @@ export function createSync(deps: SyncDeps) {
    */
   async function workspaces(hostId: string, now: number): Promise<{ busy: boolean; needsRecovery: number } | null> {
     try {
-      return workspaceWork(await bb.sdk.environments.list({ hostId }), now);
+      return workspaceWork(await allPages((page) => bb.sdk.environments.list({ hostId, ...page })), now);
     } catch (error) {
       bb.log.info(`couldn't list workspaces on ${hostId}: ${errorText(error)}`);
       return null;

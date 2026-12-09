@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { hostIsBusy, STUCK_THREAD_MS, stuckThreads, threadStatuses } from "../src/threads.ts";
+import { hostIsBusy, liveThreads, STUCK_THREAD_MS, stuckThreads, threadStatuses } from "../src/threads.ts";
 
 test("a host with an agent turn in flight is busy", () => {
   assert.equal(hostIsBusy(["idle", "error"]), false);
@@ -22,4 +22,10 @@ test("stuckThreads flags busy threads with no update for over 6h", () => {
     stuckThreads(threads, now).map((thread) => `${thread.id} ${thread.status}`),
     ["stuck active", "queued pending"],
   );
+});
+
+test("liveThreads reads every page of bb's thread list (fails if it stops after the first page)", async () => {
+  const all = Array.from({ length: 1001 }, (_, i) => ({ status: "idle", id: `t${i}` }));
+  const list = async ({ limit, offset }: { limit: number; offset: number }) => all.slice(offset, offset + limit);
+  assert.deepEqual(await liveThreads({ list }, "host-1"), all);
 });

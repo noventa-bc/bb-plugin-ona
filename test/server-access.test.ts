@@ -30,3 +30,8 @@ test("availability is available and names no URL, so bb admits no new origin (fa
 test("release holds nothing to free (fails if it rejects)", async () => {
   await access.release({ key: JSON.stringify(["ona", "launch-1"]), hostId: "host-1", grantId: "host-1" });
 });
+
+// bb 0.51.0 treats a provider with no route kind as "custom"; naming it keeps that rank on a bb that ranks by kind.
+test('routeKind is "custom", the kind bb 0.51.0 gives a provider without one (fails on any other kind)', () => {
+  assert.equal(access.routeKind, "custom");
+});

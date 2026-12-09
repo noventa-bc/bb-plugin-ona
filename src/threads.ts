@@ -1,4 +1,4 @@
-// Which threads hold a box busy: read by the status page, the sync pass and the idle release.
+// Which threads hold a box busy: read by the status page, the sync pass and the idle release; and the pager bb lists need.
 /** Threads in these states have an agent turn in flight. */
 const BUSY_THREAD_STATES = new Set(["active", "starting", "stopping", "pending"]);
 
@@ -13,7 +13,23 @@ export interface ThreadState {
 }
 
 /** The listing every reader asks bb for (see `liveThreads`). */
-export type LiveThreadsArgs = { hostId: string; includeHidden: true; archived: false };
+export type LiveThreadsArgs = { hostId: string; includeHidden: true; archived: false } & Page;
+
+/** One page of a bb list. */
+export type Page = { limit: number; offset: number };
+
+/** Rows per page of a bb list. */
+const PAGE = 500;
+
+/** Every row of a bb list: the SDK requires a `limit`, so this reads page by page until a short page. */
+export async function allPages<T>(list: (page: Page) => Promise<readonly T[]>) {
+  const all: T[] = [];
+  for (let offset = 0; ; offset += PAGE) {
+    const page = await list({ limit: PAGE, offset });
+    all.push(...page);
+    if (page.length < PAGE) return all;
+  }
+}
 
 /**
  * The threads that hold or wake a box, for every reader. bb lists hidden threads (workflow workers,
@@ -24,7 +40,7 @@ export function liveThreads<T extends ThreadState>(
   threads: { list(args: LiveThreadsArgs): Promise<readonly T[]> },
   hostId: string,
 ): Promise<readonly T[]> {
-  return threads.list({ hostId, includeHidden: true, archived: false });
+  return allPages((page) => threads.list({ hostId, includeHidden: true, archived: false, ...page }));
 }
 
 /** What `hostIsBusy` reads from bb's thread list: queued work waiting for the host counts as pending. */

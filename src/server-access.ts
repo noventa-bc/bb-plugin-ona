@@ -25,6 +25,8 @@ export function tunnelServerAccess(pluginId: string, port: () => number): Server
     id: "ona-tunnel",
     displayName: "Ona tunnel",
     description: "Ona devboxes reach bb through the Ona plugin's SSH tunnel. Serves Ona devboxes only.",
+    // The kind bb 0.51.0 gives a provider that names none.
+    routeKind: "custom",
     availability: () => ({ status: "available" }),
     acquire: async ({ key, hostId }) =>
       ownerOf(key) === pluginId
