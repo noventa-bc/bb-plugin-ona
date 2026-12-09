@@ -81,6 +81,8 @@ export type Setup = {
   machines?: { id: string; name: string; phase: string; resource: OnaResource | null; provider?: string }[];
   hostReadFails?: "list" | "resource";
   markFails?: boolean;
+  /** A bb before 0.51.0: its plugin API has no `experimental_serverAccess`. */
+  noServerAccess?: boolean;
 };
 
 /** Each command as the gated executor runs it: after a `get` that says RUNNING. */
@@ -143,6 +145,7 @@ export function register({
   machines = [],
   hostReadFails,
   markFails,
+  noServerAccess,
 }: Setup) {
   const calls: string[] = [];
   const tunnels: string[] = [];
@@ -239,6 +242,8 @@ export function register({
       }
       if (command[2]?.startsWith("missing=")) {
         calls.push("preflight");
+        // The Ona CLI's upgrade notice comes through ssh; the error must not show it.
+        onOutput("[WARN ] new version available - run `brew upgrade ona` to update current=1.0.0 latest=1.0.1\n");
         onOutput("missing: node");
         return { exitCode: preflightExit };
       }
@@ -302,6 +307,7 @@ export function register({
     },
   });
   hosts.push(host);
+  if (noServerAccess) Reflect.deleteProperty(host.bb, "experimental_serverAccess");
   const {
     reconnect: reconnectWithMark,
     daemonAlive,
@@ -365,6 +371,7 @@ export function register({
     releasing,
     moves,
     logs: host.harness.logEntries,
+    serverAccess: host.harness.registrations.serverAccessProviders,
   };
 }
 

@@ -5,7 +5,7 @@ import { execFile, type ExecFileException } from "node:child_process";
 import { accessSync, constants, existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { delimiter, join } from "node:path";
-import { onaTimeoutArgs } from "./ona.ts";
+import { onaTimeoutArgs, withoutCliNotice } from "./ona.ts";
 
 const COMMON_ONA_LOCATIONS = [
   "/opt/homebrew/bin/ona",
@@ -49,7 +49,13 @@ export function run(
       binary,
       args,
       { timeout: options.timeoutMs ?? 60_000, env: options.env, maxBuffer: 8 * 1024 * 1024 },
-      (error, stdout, stderr) => resolve({ ok: !error, stdout, stderr: stderr || (error?.message ?? ""), error }),
+      (error, stdout, stderr) =>
+        resolve({
+          ok: !error,
+          stdout,
+          stderr: withoutCliNotice(stderr).trim() || withoutCliNotice(error?.message ?? "").trim(),
+          error,
+        }),
     );
   });
 }
