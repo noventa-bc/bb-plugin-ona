@@ -34,6 +34,10 @@ devbox through the tunnel is not supported). The proxy also:
 The tunnel's port inside the devbox listens on loopback only (`127.0.0.1`,
 `::1`), so other machines on Ona's network can't reach it.
 
+The plugin tells bb that a new Ona devbox reaches the server at bb's own
+loopback URL, which the tunnel leads to this proxy. It answers only for Ona
+devboxes and names no URL of its own to bb, so bb admits no new origin.
+
 **What remains.**
 
 - Code running as the same user on a devbox can read the bb daemon's
