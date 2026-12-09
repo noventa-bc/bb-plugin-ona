@@ -3,7 +3,7 @@
 // own loopback address.
 import { spawn } from "node:child_process";
 import type { MachineExecutor, PluginLogger } from "@get-bb/plugin-sdk";
-import { errorText, NotReadyError, sshHost } from "./ona.ts";
+import { errorText, NotReadyError, sshHost, withoutCliNotice } from "./ona.ts";
 import { pollUntil, sleep } from "./time.ts";
 
 const SSH_OPTIONS = ["-o", "BatchMode=yes", "-o", "ServerAliveInterval=15", "-o", "ServerAliveCountMax=3"];
@@ -122,7 +122,7 @@ export async function sshCapture(
       output += chunk;
     },
   });
-  return { exitCode, output };
+  return { exitCode, output: withoutCliNotice(output) };
 }
 
 /**
@@ -255,7 +255,7 @@ export class TunnelManager {
           signal.removeEventListener("abort", onAbort);
           state.connectedAt = null;
           if (!signal.aborted) {
-            this.log.warn(`tunnel to ${envId} exited (${code}): ${stderr.trim().slice(-500)}`);
+            this.log.warn(`tunnel to ${envId} exited (${code}): ${withoutCliNotice(stderr).trim().slice(-500)}`);
           }
           resolve();
         });

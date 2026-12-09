@@ -242,6 +242,8 @@ export function register({
       }
       if (command[2]?.startsWith("missing=")) {
         calls.push("preflight");
+        // The Ona CLI's upgrade notice comes through ssh; the error must not show it.
+        onOutput("[WARN ] new version available - run `brew upgrade ona` to update current=1.0.0 latest=1.0.1\n");
         onOutput("missing: node");
         return { exitCode: preflightExit };
       }

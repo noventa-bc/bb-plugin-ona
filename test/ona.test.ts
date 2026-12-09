@@ -14,6 +14,7 @@ import {
   OnaCli,
   readiness,
   unpushedWork,
+  withoutCliNotice,
   type OnaEnvironment,
 } from "../src/ona.ts";
 
@@ -535,4 +536,31 @@ test("boxFacts: an odd start, timeout or activity reads as null, and a count tha
     0,
     "0s is kept: auto-stop is off",
   );
+});
+
+// Bug: the Ona CLI's upgrade notice was shown as the reason a call failed.
+const NOTICE = "[WARN ] new version available - run `brew upgrade ona` to update current=1.0.0 latest=1.0.1";
+
+test("a failed call that printed only the upgrade notice falls back to the exec error", async () => {
+  setFake({ FAKE_ONA_FAIL: NOTICE });
+  await assert.rejects(cli.listEnvironments(), (error: Error) => {
+    assert.match(error.message, /^ona environment list failed: Command failed: .*fake-ona\.mjs environment list/);
+    assert.doesNotMatch(error.message, /new version available/);
+    return true;
+  });
+});
+
+test("a failed call drops the upgrade notice and keeps another [WARN ] line and the real error line", async () => {
+  setFake({ FAKE_ONA_FAIL: `${NOTICE}\n[WARN ] environment status: stopping\nfailed to authenticate` });
+  await assert.rejects(cli.listEnvironments(), {
+    message: "ona environment list failed: [WARN ] environment status: stopping\nfailed to authenticate",
+  });
+});
+
+test("withoutCliNotice drops only whole notice lines", () => {
+  assert.equal(withoutCliNotice(`a\r\n${NOTICE}\r\nb`), "a\r\nb");
+  assert.equal(withoutCliNotice(`a\n${NOTICE}`), "a");
+  assert.equal(withoutCliNotice(`${NOTICE}\na\n${NOTICE}\n`), "a\n");
+  assert.equal(withoutCliNotice(""), "");
+  assert.equal(withoutCliNotice(`see ${NOTICE}`), `see ${NOTICE}`);
 });
