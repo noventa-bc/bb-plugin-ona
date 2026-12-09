@@ -179,8 +179,7 @@ Facts checked 2026-10-30 unless marked otherwise. Re-check before relying on the
   environment hooks, stops threads with a running turn through the daemon
   (`stopThreadForCurrentState` with `requireStopped`, so a failed stop fails the suspend) and
   force-closes the host's terminals. A drain that runs past its 5-minute deadline fails with
-  "Machine drain exceeded its deadline; old compute is retained" (`boundedDrain`; the deadline
-  re-arms while a server move freezes writes). Then, when bb holds a daemon session for the host,
+  "Machine drain exceeded its deadline; old compute is retained" (`boundedDrain`; the deadline re-arms while `isServerMoveFrozen` holds). Then, when bb holds a daemon session for the host,
   `suspendMachine` asks the daemon to shut down and waits 30 s; a daemon still connected fails
   the suspend with "Machine "<host id>" daemon did not shut down cleanly within 30000ms; suspend
   was cancelled". On a failure bb sets the phase back to `active` (to `suspended` once
