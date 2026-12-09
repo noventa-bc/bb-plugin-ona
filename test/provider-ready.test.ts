@@ -111,7 +111,7 @@ test("a silent probe's timeout keeps its hint and names no empty reason", async 
 
 // Bug: a box whose home folder is never a mount point failed every connect after a 5-minute wait, and a failed
 // create's cleanup then deleted the new box.
-test("a default connect runs only the SSH check, the tunnel check, preflight and bootstrap (fails if a home-mount check runs)", async () => {
+test("with codexSqliteHome and machineDataDir empty, a connect runs only the SSH check, the tunnel check, preflight and bootstrap (fails if a home-mount check runs)", async () => {
   const { resumed, calls } = resume({ found: box("RUNNING") });
   await resumed;
   assert.deepEqual(
