@@ -31,12 +31,7 @@ const ready = {
   onaBinary: "/opt/homebrew/bin/ona",
   login: { ok: true as const, user: "Ada", org: "example.com" },
   sshConfigured: true,
-  settings: {
-    defaultMachineAccess: "direct",
-    machineServerUrl: "http://127.0.0.1:38886",
-    machineGitCredentialsEnabled: false,
-  },
-  serverUrl: "http://127.0.0.1:38886",
+  settings: { machineGitCredentialsEnabled: false },
   keepGitCredentials: false,
 };
 
@@ -49,15 +44,13 @@ test("planSetup lists changes and blockers", () => {
     ...ready,
     login: { ok: false, message: "not logged in", reason: "auth" },
     sshConfigured: false,
-    settings: { defaultMachineAccess: "connect", machineServerUrl: null, machineGitCredentialsEnabled: true },
+    settings: { machineGitCredentialsEnabled: true },
   });
   const state = Object.fromEntries(steps.map((step) => [step.id, step.state]));
   assert.deepEqual(state, {
     ona: "ok",
     login: "blocked",
     "ssh-config": "change",
-    access: "change",
-    "server-url": "change",
     "git-credentials": "change",
   });
 });
@@ -72,11 +65,7 @@ test("planSetup blocks without the ona CLI and can keep git credentials", () => 
   });
   assert.deepEqual(
     steps.map((step) => [step.id, step.state]),
-    [
-      ["ona", "blocked"],
-      ["access", "ok"],
-      ["server-url", "ok"],
-    ],
+    [["ona", "blocked"]],
   );
 });
 
@@ -331,10 +320,10 @@ test("setup without --yes shows the plan with a footer for blocked, changes and 
   assert.equal(ok.exitCode, 0);
   assert.match(ok.stdout, /All set\./);
 
-  const changes = setupWorld(t, { defaultMachineAccess: "connect" });
+  const changes = setupWorld(t, { machineGitCredentialsEnabled: true });
   const planned = await changes.setup(false, false);
   assert.equal(planned.exitCode, 0);
-  assert.match(planned.stdout, /→ Default machine access: connect -> direct/);
+  assert.match(planned.stdout, /→ Forward Mac GitHub login to machines: on -> off/);
   assert.match(planned.stdout, /Run `bb ona setup --yes`/);
   assert.deepEqual(changes.calls, [], "a plan changes nothing");
 
@@ -346,25 +335,21 @@ test("setup without --yes shows the plan with a footer for blocked, changes and 
 });
 
 test("setup --yes applies only the → steps, then re-plans", async (t) => {
-  const world = setupWorld(t, { defaultMachineAccess: "connect", machineServerUrl: null });
+  const world = setupWorld(t, { machineGitCredentialsEnabled: true });
   world.setSsh(false);
   const result = await world.setup(true, false);
-  assert.deepEqual(world.calls, [
-    "environment ssh-config",
-    "settings general defaultMachineAccess direct",
-    "settings general machineServerUrl http://127.0.0.1:38886",
-  ]);
+  assert.deepEqual(world.calls, ["environment ssh-config", "settings general machineGitCredentialsEnabled false"]);
   assert.equal(result.exitCode, 0);
   assert.match(result.stdout, /All set\./);
   assert.equal(result.stderr, undefined);
 });
 
 test("setup --yes reports the last line of a failed step and exits 1", async (t) => {
-  const world = setupWorld(t, { defaultMachineAccess: "connect" }, { failing: "defaultMachineAccess" });
+  const world = setupWorld(t, { machineGitCredentialsEnabled: true }, { failing: "machineGitCredentialsEnabled" });
   const result = await world.setup(true, false);
   assert.equal(result.exitCode, 1);
-  assert.equal(result.stderr, "Default machine access: refused");
-  assert.match(result.stdout, /→ Default machine access/);
+  assert.equal(result.stderr, "Forward Mac GitHub login to machines: refused");
+  assert.match(result.stdout, /→ Forward Mac GitHub login to machines/);
 });
 
 test("setup runs a node bb CLI with the plugin's own runtime", async (t) => {
@@ -380,4 +365,23 @@ test("setup --yes turns machine git credentials off unless kept", async (t) => {
   const world = setupWorld(t, { machineGitCredentialsEnabled: true });
   await world.setup(true, false);
   assert.deepEqual(world.calls, ["settings general machineGitCredentialsEnabled false"]);
+});
+
+// Bug: bb 0.51.0 has no `defaultMachineAccess` setting, so `bb ona setup --yes` failed on its access step.
+test("setup --yes succeeds on a bb that refuses defaultMachineAccess as unknown (fails if setup plans an access step)", async (t) => {
+  const world = setupWorld(t, { machineGitCredentialsEnabled: true }, { failing: "defaultMachineAccess" });
+  const result = await world.setup(true, false);
+  assert.equal(result.exitCode, 0);
+  assert.equal(result.stderr, undefined);
+  assert.doesNotMatch(result.stdout, /machine access/i);
+});
+
+test("setup never sets machineServerUrl or defaultMachineAccess (fails if either bb settings call is made)", async (t) => {
+  const world = setupWorld(t, { machineGitCredentialsEnabled: true });
+  world.setSsh(false);
+  await world.setup(true, false);
+  assert.deepEqual(
+    world.calls.filter((call) => /machineServerUrl|defaultMachineAccess/.test(call)),
+    [],
+  );
 });

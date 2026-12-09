@@ -4,7 +4,7 @@
   "license": "MIT",
   "type": "module",
   "engines": {
-    "bb": ">=0.48.1",
+    "bb": ">=0.51.0",
     "bbPluginSdk": ">=0.6.104",
     "node": ">=22.8"
   },

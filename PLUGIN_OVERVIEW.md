@@ -43,13 +43,13 @@ disk, so devboxes that share an NFS-mounted home don't collide.
 
 ## Requirements
 
-- bb 0.48.1 or newer, and the Ona CLI installed and logged in (`ona login`) on
+- bb 0.51.0 or newer, and the Ona CLI installed and logged in (`ona login`) on
   the bb server machine.
 - Devboxes with node 22.19 or newer, npm, curl and git, plus Claude Code and/or
   Codex logged in.
 - One-time setup: run `bb ona setup` to see what's missing, then
-  `bb ona setup --yes` to apply it (Ona SSH config, and bb's machine access set
-  to direct with the server URL `http://127.0.0.1:<bb port>`).
+  `bb ona setup --yes` to apply it (Ona SSH config, and Mac GitHub login
+  forwarding turned off).
 
 bb's Machines settings show "setup required", with the fix, until the Ona CLI
 is found and logged in and the SSH config exists.
