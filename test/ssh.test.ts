@@ -108,6 +108,33 @@ test("a tunnel runs ssh only when its gate says yes: a gate that says no or thro
   }
 });
 
+test("a tunnel's -R is <remote port>:127.0.0.1:<local port> (fails if -R names a bind address)", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "bb-ona-ssh-"));
+  const log = join(dir, "ssh.log");
+  process.env.FAKE_SSH_LOG = log;
+  const tunnels = new TunnelManager(
+    fakeSsh,
+    () => 4001,
+    () => 5002,
+    quiet,
+    async () => true,
+  );
+  try {
+    tunnels.ensure("env-1", tunnels.mark());
+    const signal = AbortSignal.timeout(10_000);
+    assert.ok(
+      await pollUntil(async () => existsSync(log), { deadlineMs: 10_000, intervalMs: 20, signal }),
+      "ssh never ran",
+    );
+    const args = readFileSync(log, "utf8").trim().split(" ");
+    assert.equal(args[args.indexOf("-R") + 1], "4001:127.0.0.1:5002");
+  } finally {
+    tunnels.stopAll();
+    delete process.env.FAKE_SSH_LOG;
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("a tunnel stopped while its gate asks Ona never runs ssh", async () => {
   // Bug: bb suspended the machine during the gate's listing, the gate then said yes, and an ssh nothing would kill held the box awake.
   let answer = (_yes: boolean) => {};
