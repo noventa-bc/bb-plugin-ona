@@ -3,7 +3,7 @@ import type { BbPluginApi, MachineExecutor } from "@get-bb/plugin-sdk";
 import { isRunning, isStarting, metric, waitForReady, type OnaEnvironment } from "./ona.ts";
 import type { OnaResource, PluginMachineProviderProgress, ProviderDeps } from "./provider.ts";
 import { short, STOPPED } from "./reconcile.ts";
-import { daemonEnv, pollSsh, shellQuote, sshCapture, sshCheck, sshExecutor } from "./ssh.ts";
+import { DAEMON_ENV, pollSsh, shellQuote, sshCapture, sshCheck, sshExecutor } from "./ssh.ts";
 import { pollUntil } from "./time.ts";
 
 /** A connect whose box was closed after its mark: it opened no tunnel, so it closes none. */
@@ -119,7 +119,7 @@ export function connectHelpers(bb: BbPluginApi, deps: ProviderDeps) {
   ) {
     await waitForReady(ona, resource.envId, resource.envName, report, signal, started);
     // Safety rule 1 for every SSH command below: Ona is asked first, and the command runs only on a ready answer.
-    const ssh = executorFor(deps.sshBinary, resource.envId, daemonEnv(deps.codexSqliteHome));
+    const ssh = executorFor(deps.sshBinary, resource.envId, DAEMON_ENV);
     const executor: MachineExecutor = {
       exec: async (request) => {
         await waitForReady(ona, resource.envId, resource.envName, report, request.signal);
@@ -129,20 +129,6 @@ export function connectHelpers(bb: BbPluginApi, deps: ProviderDeps) {
     report.step("Waiting for the dev container to accept SSH");
     const sshUp = sshCheck(executor, "true", signal, CHECK_TIMEOUT_MS);
     await pollSsh(sshUp, "Could not SSH into the devbox", { minutes: 10, intervalMs: 5_000, signal });
-    if (deps.codexSqliteHome) {
-      const folder = deps.codexSqliteHome;
-      const { exitCode, output } = await sshCapture(
-        executor,
-        `mkdir -p ${shellQuote(folder)}`,
-        signal,
-        CHECK_TIMEOUT_MS,
-      );
-      if (exitCode !== 0) {
-        const why = output.trim().slice(-300) || `exit ${exitCode}`;
-        throw new Error(`Could not create Codex's folder ${folder} (the \`codexSqliteHome\` setting): ${why}`);
-      }
-    }
-    if (deps.machineDataDir) await ensureLocalMachineRoot(executor, deps.machineDataDir, report, signal);
     if (!tunnels.ensure(resource.envId, since)) {
       throw new TunnelRefused(
         `bb suspended or removed the machine on ${resource.envName} while it connected, so its tunnel stays closed.`,
@@ -172,55 +158,6 @@ export function connectHelpers(bb: BbPluginApi, deps: ProviderDeps) {
       // A refused open left a newer flow's tunnel as it was; closing it would end that flow's tunnel.
       if (!(error instanceof TunnelRefused)) await disconnect(resource.envId);
       throw error;
-    }
-  }
-
-  async function ensureLocalMachineRoot(
-    executor: MachineExecutor,
-    target: string,
-    report: PluginMachineProviderProgress,
-    signal: AbortSignal,
-  ) {
-    report.step(`Keeping bb's machine data on local disk (~/.bb-machines -> ${target})`);
-    // Positional args: nothing from settings is interpolated into the script.
-    const script = [
-      'target="$1"; root="$HOME/.bb-machines"',
-      'mkdir -p "$target" || exit 4',
-      "for attempt in 1 2; do",
-      '  if [ -L "$root" ]; then',
-      '    [ "$(readlink "$root")" = "$target" ] && exit 0',
-      '    echo "~/.bb-machines points to $(readlink "$root"), expected $target"; exit 5',
-      "  fi",
-      '  if [ -e "$root" ]; then',
-      '    echo "~/.bb-machines is a real folder on the shared home. Move it aside (mv ~/.bb-machines ~/.bb-machines.shared) and retry."; exit 6',
-      "  fi",
-      '  ln -s "$target" "$root" 2>/dev/null || true',
-      "done",
-      "exit 7",
-    ].join("\n");
-    // Right after an Ona start the shared home may not be mounted yet, and the
-    // container's own ~/.bb-machines shows through. Re-check for a while
-    // before treating a real folder (exit 6) as the user's to move.
-    let last = { exitCode: 6, output: "" };
-    await pollUntil(
-      async () => {
-        let output = "";
-        const { exitCode } = await executor.exec({
-          command: ["bash", "-c", script, "bb-ona-root", target],
-          stdin: "",
-          timeoutMs: CHECK_TIMEOUT_MS,
-          signal,
-          onOutput: (chunk) => {
-            output += chunk;
-          },
-        });
-        last = { exitCode, output };
-        return exitCode !== 6;
-      },
-      { deadlineMs: 2 * 60_000, intervalMs: 10_000, signal },
-    );
-    if (last.exitCode !== 0) {
-      throw new Error(`Could not set up ~/.bb-machines: ${last.output.trim() || `exit ${last.exitCode}`}`);
     }
   }
 

@@ -120,8 +120,8 @@ box, so safety rule 1 does not gate it (checked 2026-11-06 in Ona's help: `updat
 
    One line of Ona's text is shown: the first non-blank line. When the wait ends early (a caller's own timeout), its
    error still names the last reason. After Ona answers ready, SSH tries stop at 10 minutes, checked between tries; a
-   try held for Ona can run past it. Every SSH command in a connect (each try of the waits, the Codex `mkdir`, the
-   `~/.bb-machines` step, the preflight and bb's bootstrap) asks `ona environment get` first and runs only on a ready
+   try held for Ona can run past it. Every SSH command in a connect (each try of the waits, the preflight and bb's
+   bootstrap) asks `ona environment get` first and runs only on a ready
    answer, read as above: a failed box ends the connect with no SSH, and a box on its way or a failed `get` holds the
    command until Ona says ready, for up to 15 minutes. The reverse tunnel's `ssh` is not gated by these waits; its own
    `shouldConnect` in `server.ts` asks a fresh listing.
@@ -163,8 +163,7 @@ box, so safety rule 1 does not gate it (checked 2026-11-06 in Ona's help: `updat
 3. **Restart a daemon only when the check finds none.** _Why: a restart kills running agent turns._
 
    **The check.**
-   - It looks for a process whose command line names a folder under `~/.bb-machines`, the machine data folder
-     (`machineDataDir`) or the box's legacy data folder.
+   - It looks for a process whose command line names a folder under `~/.bb-machines` or the box's legacy data folder.
    - Each folder is matched as given and resolved through symlinks. The legacy folder, when relative, is also matched
      resolved against `$HOME`.
    - A process listing that can't be trusted, a folder path with a newline in it, a failed SSH connection or a timeout

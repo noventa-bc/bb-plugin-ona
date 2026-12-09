@@ -15,7 +15,7 @@ import {
   onaAvailability,
   run,
 } from "./src/setup.ts";
-import { devboxOf, devboxPath, PROVIDER_ID, registerOnaComposition, registerOnaProvider } from "./src/provider.ts";
+import { devboxOf, PROVIDER_ID, registerOnaComposition, registerOnaProvider } from "./src/provider.ts";
 import { startDaemonProxy } from "./src/proxy.ts";
 import { commands, onaCommands } from "./src/commands.ts";
 import { connectedAtKey, createSync, forgetBox, rowForRef, watchRealtime, type Row } from "./src/sync.ts";
@@ -70,33 +70,8 @@ export default async function plugin(bb: BbPluginApi) {
         "When a box is started, stopped, restarted or deleted outside bb (Ona UI, ona CLI), bring bb back in step: restart bb's daemon on a box that came back. Off: stopped or deleted boxes are still marked suspended, tunnels still reopen, idle boxes are still let go after `idleDisconnect`, and a waiting thread still resumes or starts a stopped box, as does bb's recovery after a restart; everything else is only reported by `bb ona status`. A changed setting applies after `bb plugin reload ona`.",
       default: true,
     },
-    codexSqliteHome: {
-      type: "string",
-      label: "Codex SQLite home on devboxes",
-      description:
-        "CODEX_SQLITE_HOME for Codex launched by bb, on the devbox's local disk (a shared NFS ~/.codex corrupts SQLite WAL). Empty keeps Codex's default. A changed setting applies after `bb plugin reload ona`. It reaches a box on its next connect (`bb ona reconnect`, a resume or the daemon's restart).",
-      default: "/workspaces/.codex-sqlite-bb",
-      experimental_schema: devboxPath,
-    },
-    machineDataDir: {
-      type: "string",
-      label: "Local folder for ~/.bb-machines on devboxes",
-      description:
-        "~/.bb-machines is symlinked here so each devbox keeps bb's machine data on its own disk even when the home is shared over NFS. Empty leaves ~/.bb-machines alone. A changed setting applies after `bb plugin reload ona`.",
-      default: "/workspaces/.bb-machines",
-      experimental_schema: devboxPath,
-    },
   });
-  const {
-    onaPath,
-    sshPath,
-    defaultProject,
-    inactivityTimeout,
-    idleDisconnect,
-    autoRepair,
-    codexSqliteHome,
-    machineDataDir,
-  } = await settings.get();
+  const { onaPath, sshPath, defaultProject, inactivityTimeout, idleDisconnect, autoRepair } = await settings.get();
 
   // Settings path first, then PATH and common install locations.
   const resolveOna = () => findOnaBinary(onaPath) ?? onaPath;
@@ -158,8 +133,6 @@ export default async function plugin(bb: BbPluginApi) {
     tunnels,
     defaultProject,
     inactivityTimeout,
-    codexSqliteHome,
-    machineDataDir,
     port,
     markConnected,
     releasing: new Set(),

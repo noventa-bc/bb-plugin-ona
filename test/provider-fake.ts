@@ -31,14 +31,11 @@ export const adoptedResource = { envId: "env-1", envName: "box", adopted: true, 
  * `unpushed`: the box has unpushed commits, so a remove is refused.
  * `uncommitted`: the box has uncommitted files and no unpushed commits, so a remove is refused.
  * `moveAside`: the move-aside script exits with this code, or throws this error (default 0).
- * `rootExits`: the `~/.bb-machines` script's exit codes in turn, the last one repeated.
  * `preflightExit`: the prerequisites check's exit code. Every other command exits 0 unless an option here says
  * otherwise.
- * `sshExits`, `mkdirExits`, `curlExits`: the SSH, Codex folder and tunnel probes' exit codes in turn, the last one
- * repeated (default 0). A failed SSH probe prints "refused". `mkdirOutput`: what a failed `mkdir` prints, by default:
- * "mkdir: cannot create directory: Not a directory".
+ * `sshExits`, `curlExits`: the SSH and tunnel probes' exit codes in turn, the last one repeated (default 0). A failed
+ * SSH probe prints "refused".
  * `probeExit`: the daemon probe's exit code, or the error its SSH throws (default 0).
- * `codexHome`: the Codex home is set, so connect runs its `mkdir`.
  * `tunnel`: the box's tunnel is already open, in this state.
  * `closed`: the box's tunnel was closed before the test, so a close is on record.
  * `hangs`: this call never finishes on its own. Once its signal aborts, a start rejects with a plain Error whose
@@ -61,15 +58,10 @@ export type Setup = {
   unpushed?: boolean;
   uncommitted?: boolean;
   moveAside?: number | Error;
-  rootExits?: number[];
-  rootOutput?: string;
   preflightExit?: number;
   sshExits?: number[];
-  mkdirExits?: number[];
-  mkdirOutput?: string;
   curlExits?: number[];
   probeExit?: number | Error;
-  codexHome?: boolean;
   tunnel?: "up" | "connecting";
   closed?: boolean;
   hangs?: "start" | "bootstrap";
@@ -112,7 +104,7 @@ after(async () => {
  * `unknown <script>`; a test that asserts its whole call list fails on it); `tunnels`, the ensure and stop calls; `logs`,
  * the host's log;
  * `moves`, each move-aside's box, positional args, whether the box's keys were still kept and its tunnel's state when it
- * ran; `connected`,
+ * ran; `probes`, each daemon probe's positional args; `connected`,
  * the boxes markConnected ran for; `mark`, `ensure` and `stop`, the tunnel manager's, as another flow opens or bb's
  * suspend or remove closes a box.
  */
@@ -123,15 +115,10 @@ export function register({
   unpushed,
   uncommitted,
   moveAside = 0,
-  rootExits = [],
-  rootOutput = "",
   preflightExit = 0,
   sshExits = [0],
-  mkdirExits = [],
-  mkdirOutput = "mkdir: cannot create directory: Not a directory",
   curlExits = [],
   probeExit = 0,
-  codexHome,
   tunnel,
   closed,
   hangs,
@@ -150,6 +137,7 @@ export function register({
   const forgotten: string[] = [];
   const releasing = new Set<string>();
   const moves: { envId: string; args: string[]; keysKept: boolean; tunnel: string }[] = [];
+  const probes: string[][] = [];
   // The box the latest executor was made for: the provider makes one right before each exec.
   let target = "";
   let listed = !unlisted;
@@ -222,19 +210,17 @@ export function register({
   } as unknown as OnaCli;
   const executor: MachineExecutor = {
     async exec({ command, onOutput }) {
-      const probes: [string, string, number[]][] = [
+      const checks: [string, string, number[]][] = [
         ["true", "ssh", sshExits],
-        ["mkdir", "mkdir", mkdirExits],
         ["curl", "curl", curlExits],
         ["bootstrap", "bootstrap", []],
       ];
-      const probe = probes.find(([script]) => command[2]?.startsWith(script));
+      const probe = checks.find(([script]) => command[2]?.startsWith(script));
       if (probe) {
         calls.push(probe[1]);
         const exitCode = next(probe[2]) ?? 0;
-        // As the real probes: `ssh` and `mkdir` print why; `curl -sf` fails silently.
+        // As the real probes: `ssh` prints why; `curl -sf` fails silently.
         if (exitCode !== 0 && probe[1] === "ssh") onOutput("refused");
-        if (exitCode !== 0 && probe[1] === "mkdir") onOutput(mkdirOutput);
         return { exitCode };
       }
       if (command[2]?.startsWith("missing=")) {
@@ -259,16 +245,12 @@ export function register({
       }
       if (command[3] === "bb-ona-probe") {
         calls.push("probe");
+        probes.push(command.slice(4));
         if (probeExit instanceof Error) throw probeExit;
         return { exitCode: probeExit };
       }
-      if (command[3] !== "bb-ona-root") {
-        calls.push(`unknown ${command.slice(2).join(" ")}`);
-        return { exitCode: 0 };
-      }
-      calls.push("root");
-      onOutput(rootOutput);
-      return { exitCode: next(rootExits)! };
+      calls.push(`unknown ${command.slice(2).join(" ")}`);
+      return { exitCode: 0 };
     },
   };
   const host = createFakePluginHost({
@@ -320,9 +302,6 @@ export function register({
     } as unknown as TunnelManager,
     defaultProject: "",
     inactivityTimeout: "",
-    codexSqliteHome: codexHome ? "/local/codex" : "",
-    // Listing exit codes turns the `~/.bb-machines` step on.
-    machineDataDir: rootExits.length ? "/local/bb" : "",
     port: () => 1,
     markConnected: async (envId: string) => {
       if (markFails) throw new Error("bb storage is unreachable");
@@ -366,6 +345,7 @@ export function register({
     forgotten,
     releasing,
     moves,
+    probes,
     logs: host.harness.logEntries,
     serverAccess: host.harness.registrations.serverAccessProviders,
   };

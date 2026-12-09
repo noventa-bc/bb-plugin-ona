@@ -38,9 +38,6 @@ routes. bb's user API, app and terminal sockets, and the enrollment-key route
 answer 403 to the devbox. So code running in a devbox, such as an agent or an
 install script, can't control your bb server or your machine.
 
-Each devbox keeps bb's machine data and bb's Codex database on its own local
-disk, so devboxes that share an NFS-mounted home don't collide.
-
 ## Requirements
 
 - bb 0.51.0 or newer, and the Ona CLI installed and logged in (`ona login`) on

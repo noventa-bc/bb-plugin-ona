@@ -64,24 +64,11 @@ or ask the user to run the command there.
   terminal panel (threads on a devbox also get an **Editor** header button and a cost-so-far chip). Agents should not type into the
   user's terminals; use your own thread terminals instead.
 - `ssh "$(bb ona host <machine-or-env>)"` — interactive shell.
-- `bb ona reconnect <ref>` — reopen the tunnel and restart the daemon; restarts the box's `idleDisconnect` window. `codexSqliteHome` and `machineDataDir` reach a box on its next connect after `bb plugin reload ona` (`bb ona reconnect`, a resume or the daemon's restart).
+- `bb ona reconnect <ref>` — reopen the tunnel and restart the daemon; restarts the box's `idleDisconnect` window.
   Refused unless bb shows the machine active and Ona shows its box running; `bb machine resume <m>` resumes a suspended one. Gives up after 30 minutes with "Gave up …; last step: <the step it was on>".
 - `bb ona resume <ref>` — start a stopped box and reconnect bb's daemon (your action; a running box is only reconnected); restarts the box's `idleDisconnect` window. Refused unless bb shows the machine active; `bb machine resume <m>` resumes a suspended one. Gives up after 30 minutes with "Gave up …; last step: <the step it was on>".
 - `bb ona status [ref]` — each machine's host id, Ona environment, adopted or created and tunnel; bb's view of each devbox next to Ona's, the box's start, idle timeout, activity, branch and unpushed commits, and what the plugin last did and why (`--json` carries `needsRecovery` and `stuckThreads` as null when bb's workspace or thread list couldn't be read).
   Use it first when bb and Ona disagree (box changed outside bb); `bb ona sync [ref]` re-checks and repairs now; a resume it starts is waited for up to 32 minutes after bb answers `resuming`.
-
-## Codex state
-
-`~/.codex` may live on a shared NFS home where SQLite WAL corrupts. bb's daemon
-runs with `CODEX_SQLITE_HOME` (setting `codexSqliteHome`, default
-`/workspaces/.codex-sqlite-bb`, local disk) so Codex launched by bb keeps its
-own state DB. Sessions and auth still come from `~/.codex`.
-
-For the same reason `~/.bb-machines` is a symlink to a local folder (setting
-`machineDataDir`, default `/workspaces/.bb-machines`), so two devboxes sharing
-an NFS home never collide on one machine identity. If `~/.bb-machines` is a
-real folder, setup stops and asks to move it aside.
-
 - bb terminals on the machine work too (terminal panel or `bb terminal`).
 
 ## Constraints

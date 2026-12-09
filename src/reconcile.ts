@@ -434,10 +434,11 @@ export class HostGuard {
 
 /**
  * Remote script for rule 3: exit 0 if a process's command line names a path
- * under ~/.bb-machines (as given and resolved through symlinks), under $1 (as
- * given and resolved), or under $2 (as given and resolved through symlinks; a
- * relative $2 is resolved against $HOME first); 1 if none does; and 2 if the
- * process listing fails or can't be trusted, or a folder path has a newline. The
+ * under ~/.bb-machines (as given and resolved through symlinks: on some boxes
+ * it is a link to a folder elsewhere) or under $1, the legacy data folder (as
+ * given and resolved through symlinks; a relative $1 is resolved against $HOME
+ * first); 1 if none does; and 2 if the process listing fails or can't be
+ * trusted, or a folder path has a newline. The
  * caller treats any other exit, an SSH failure and a timeout as unknown, and
  * restarts nothing.
  */
@@ -446,10 +447,10 @@ export const DAEMON_PROBE = [
   // A ps that exits non-zero, even after printing part of its list, is unknown.
   "out=$(ps -e -o pid= -o ppid= -o args=) || exit 2",
   'root="$HOME/.bb-machines"',
-  // A relative $2 is matched as given and resolved against $HOME, an absolute one as given.
-  "case $2 in /*|'') l=$2 ;; *) l=$HOME/$2 ;; esac",
+  // A relative $1 is matched as given and resolved against $HOME, an absolute one as given.
+  "case $1 in /*|'') l=$1 ;; *) l=$HOME/$1 ;; esac",
   // Each folder is matched as given and resolved: a daemon's command line carries the resolved path.
-  'for dir in "$root" "$(readlink -f "$root" 2>/dev/null)" "$1" "$(readlink -f "$1" 2>/dev/null)" "$2" "$l" "$(readlink -f "$l" 2>/dev/null)"; do',
+  'for dir in "$root" "$(readlink -f "$root" 2>/dev/null)" "$1" "$l" "$(readlink -f "$l" 2>/dev/null)"; do',
   '  [ -n "$dir" ] || continue',
   // A newline in a folder path can't be matched within one listing line: the answer is unknown.
   '  case $dir in *"',
