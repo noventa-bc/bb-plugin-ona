@@ -126,10 +126,11 @@ Facts checked 2026-10-30 unless marked otherwise. Re-check before relying on the
     connection.
   - Before it enrolls a new machine, `bootstrap`'s `prepare` (`createMachineEnrollmentService`) asks the server
     access providers in turn (`orderedServerAccessProviders`, then `acquireGrant`) for the URL the machine reaches bb
-    at, and fails with the first provider's error when none grants one; a host that already holds a grant is asked of
-    that grant's provider alone (`anchorCandidates`). The plugin answers for its own machines with
-    `tunnelServerAccess` in `src/server-access.ts`. A host bb has seen before is enrolled at once and skips this (bb
-    0.51.0, checked 2026-12-09).
+    at, and fails with the first provider's error when none grants one; a host pinned to a provider by an earlier
+    successful grant (`serverAccessProviderId`) asks that provider alone while it is still registered
+    (`anchorCandidates`). The plugin answers for its own machines with `tunnelServerAccess` in
+    `src/server-access.ts`. A host bb has seen before is enrolled at once and skips this (bb 0.51.0, checked
+    2026-12-09).
   - `experimental_machines.register` (in-process): `validatePluginMachineProviderDeclaration`.
     The plugin's hook is the `reconcileCleanup` that `validatePluginMachineProviderDeclaration`
     copies from the declaration passed to `experimental_machines.register`.

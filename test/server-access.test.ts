@@ -25,3 +25,8 @@ test("acquire refuses another plugin's machine and a key it can't read (fails if
 test("availability is available and names no URL, so bb admits no new origin (fails if it carries a serverUrl)", async () => {
   assert.deepEqual(await access.availability(), { status: "available" });
 });
+
+// bb awaits release while it removes a machine, so a rejection would stop the removal.
+test("release holds nothing to free (fails if it rejects)", async () => {
+  await access.release({ key: JSON.stringify(["ona", "launch-1"]), hostId: "host-1", grantId: "host-1" });
+});
