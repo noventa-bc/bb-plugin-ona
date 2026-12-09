@@ -52,10 +52,10 @@ Roadmap items are delivered through the orchestrated flow in `FACTORY.md`.
 
 ## Subagents
 
-This list binds an agent whose brief or definition names a role (builder, reviewer).
+This list binds an agent whose brief or definition names a role (builder, reviewer, researcher).
 
 - `AGENTS.md` is in your context; re-read it only when your branch edits it.
-- Work only in the worktree or scratch folder your brief names. Name every file by its absolute path, run git as `git -C <path> ...` and never rely on `cd`: several worktrees are open at once and the shell's directory drifts between them.
+- Work only in the worktree, scratch folder or output file your brief names. Name every file by its absolute path, run git as `git -C <path> ...` and never rely on `cd`: several worktrees are open at once and the shell's directory drifts between them.
 - Put the node bin folder the brief gives first on `PATH` for each node or npm command. Run npm and repo scripts as `sh -c "cd <folder> && ..."`: a `cd` at the start of a compound command can be dropped, and `npm` run from a folder without `package.json` walks up and installs into the live checkout.
 - Run slow commands (`npm ci`, `npm run check`) in the background.
 - Read each exit code on its own: never chain a check into another command with `;` (the next command runs even when the check fails) or pipe it into `grep` (the exit code is grep's).
