@@ -17,6 +17,8 @@ test("allows only the installer routes and the daemon's /internal routes", () =>
     ["POST", "/internal/session/tool-call"],
     ["POST", "/internal/session/interactive-request"],
     ["POST", "/internal/session/interactive-request/interrupt"],
+    // Bug: bb 0.51.0's daemon calls a route the proxy answered 403.
+    ["POST", "/internal/session/interactive-request/withdraw"],
     ["GET", "/internal/session/project-attachment-content"],
     ["GET", "/internal/plugins/x/host/abc"],
     ["GET", "/internal/skills/tree/abc"],
@@ -37,6 +39,9 @@ test("allows only the installer routes and the daemon's /internal routes", () =>
     ["GET", "/internal/session/events"],
     ["POST", "/internal/Session/Events"],
     ["POST", "/internal/threads/events"],
+    ["GET", "/internal/session/interactive-request/withdraw"],
+    ["POST", "/internal/session/interactive-request/withdraw/x"],
+    ["POST", "/internal/session/withdraw"],
     ["GET", "/internal/plugins/x/host"],
     ["GET", "/internal/plugins/x/host/abc/more"],
     ["GET", "/internal/plugins//host/x"],

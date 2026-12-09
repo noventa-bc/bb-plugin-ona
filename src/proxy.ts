@@ -33,6 +33,7 @@ const DAEMON_INTERNAL_ROUTES = [
   "POST /internal/session/tool-call",
   "POST /internal/session/interactive-request",
   "POST /internal/session/interactive-request/interrupt",
+  "POST /internal/session/interactive-request/withdraw",
   "GET /internal/session/project-attachment-content",
   "GET /internal/plugins/:pluginId/host/:digest",
   "GET /internal/skills/tree/:hash",
