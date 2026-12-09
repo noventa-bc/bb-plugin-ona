@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import http from "node:http";
 import net from "node:net";
+import { networkInterfaces } from "node:os";
 import { after, before, test } from "node:test";
 import { filterHeaders, isAllowedRequest, isAllowedUpgrade, startDaemonProxy } from "../src/proxy.ts";
 
@@ -60,6 +61,20 @@ test("allows only the installer routes and the daemon's /internal routes", () =>
   assert.equal(isAllowedUpgrade("/internal/ws?sessionId=1"), true);
   assert.equal(isAllowedUpgrade("/ws"), false);
   assert.equal(isAllowedUpgrade("/ws/terminals/t1"), false);
+});
+
+test("an upgrade is allowed only for /internal/ws, as given or with a trailing slash (fails if the check matches a prefix or ignores case)", () => {
+  for (const url of ["/internal/ws", "/internal/ws/"]) assert.equal(isAllowedUpgrade(url), true, url);
+  for (const url of [
+    "/internal",
+    "/internal/hosts/enroll-key",
+    "/internal/session/open",
+    "/internal/ws/x",
+    "/internal/wsx",
+    "/INTERNAL/WS",
+    "/internal/WS",
+  ])
+    assert.equal(isAllowedUpgrade(url), false, url);
 });
 
 test("refuses a dot segment, a percent or a backslash inside a route's parameter (fails if safePathname stops refusing them)", () => {
@@ -220,6 +235,25 @@ test("a rejected upgrade is closed, not spliced", local, async () => {
       seen.map((entry) => entry.url),
       ["/internal/ws?reject=1"],
     );
+  } finally {
+    await proxy.close();
+  }
+});
+
+test("the proxy listens on loopback only (fails if it binds another interface)", local, async (t) => {
+  const address = Object.values(networkInterfaces())
+    .flat()
+    .find((a) => a?.family === "IPv4" && !a.internal)?.address;
+  if (!address) return t.skip("no non-loopback IPv4 address on this machine");
+  const proxy = await startDaemonProxy(() => targetUrl, noop);
+  try {
+    const outcome = await new Promise<string>((resolve) => {
+      const socket = net.connect({ host: address, port: proxy.port, timeout: 5_000 });
+      socket.on("connect", () => (socket.destroy(), resolve("connected")));
+      socket.on("timeout", () => (socket.destroy(), resolve("timed out")));
+      socket.on("error", (e: NodeJS.ErrnoException) => resolve(e.code ?? e.message));
+    });
+    assert.equal(outcome, "ECONNREFUSED", `connect to ${address}:${proxy.port}`);
   } finally {
     await proxy.close();
   }

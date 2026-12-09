@@ -1,5 +1,6 @@
 // The real server.ts in the SDK's fake host: the tunnel gate server.ts passes to the TunnelManager (safety rule 1).
 import assert from "node:assert/strict";
+import http from "node:http";
 import { readFileSync, writeFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { test } from "node:test";
@@ -78,6 +79,44 @@ test(
       writeFileSync(state, JSON.stringify(envs().map((env) => ({ ...env, id: "env-2" }))));
       await dropTunnel(pid, log);
       assert.deepEqual(tunnelPids(), [pid], "no second tunnel");
+    } finally {
+      await close();
+    }
+  },
+);
+
+test(
+  "a tunnel forwards bb's loopback port on the box to the proxy (fails if the tunnel ends at bb instead of the proxy)",
+  local,
+  async () => {
+    const { provider, bbPort, tunnelForwards, close } = await startHost({
+      machineBootstrap: { bootstrap: async () => ({ hostId: "host-1" }) },
+      machineResource: async () => null,
+    });
+    try {
+      const created = await provider.create({
+        ...ctx,
+        inputs: { mode: "create", project: "Sample Web" },
+        key: "k",
+        attempt: 1,
+      });
+      assert.equal(created.status, "created");
+      // create does not wait for the tunnel's ssh -N.
+      for (let i = 0; i < 100 && tunnelForwards().length === 0; i++) await sleep(50);
+      const [forward] = tunnelForwards();
+      const [remote, middle, localPort] = forward!.split(":");
+      assert.deepEqual([remote, middle], [String(bbPort), "127.0.0.1"], forward);
+      assert.notEqual(localPort, String(bbPort), "the local end is not bb's port");
+      // Only the proxy answers the user API with 403; bb's stand-in here answers 404.
+      const status = await new Promise<number>((resolve, reject) =>
+        http
+          .get(`http://127.0.0.1:${localPort}/api/v1/projects`, { timeout: 5_000 }, (res) =>
+            resolve(res.resume().statusCode!),
+          )
+          .on("timeout", () => reject(new Error("no answer from the tunnel's local end")))
+          .on("error", reject),
+      );
+      assert.equal(status, 403);
     } finally {
       await close();
     }
