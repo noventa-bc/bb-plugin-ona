@@ -65,7 +65,15 @@ test("allows only the installer routes and the daemon's /internal routes", () =>
 
 test("an upgrade is allowed only for /internal/ws, as given or with a trailing slash (fails if the check matches a prefix or ignores case)", () => {
   for (const url of ["/internal/ws", "/internal/ws/"]) assert.equal(isAllowedUpgrade(url), true, url);
-  for (const url of ["/internal/hosts/enroll-key", "/internal/ws/x", "/internal/wsx", "/INTERNAL/WS", "/internal/WS"])
+  for (const url of [
+    "/internal",
+    "/internal/hosts/enroll-key",
+    "/internal/session/open",
+    "/internal/ws/x",
+    "/internal/wsx",
+    "/INTERNAL/WS",
+    "/internal/WS",
+  ])
     assert.equal(isAllowedUpgrade(url), false, url);
 });
 

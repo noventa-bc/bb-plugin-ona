@@ -100,7 +100,7 @@ test("a tunnel runs ssh only when its gate says yes, with -R <remote port>:127.0
     const calls = readFileSync(log, "utf8").trim().split("\n");
     assert.equal(calls.length, 1, calls.join("\n"));
     assert.match(calls[0]!, / env-yes\.ona\.environment$/);
-    // No bind address, so the devbox end of the tunnel listens on loopback.
+    // No bind address: sshd binds the devbox end to loopback unless its GatewayPorts says otherwise.
     assert.match(calls[0]!, / -R 1:127\.0\.0\.1:2 /);
     assert.deepEqual(asked.sort(), ["env-no", "env-throws", "env-yes"]);
   } finally {

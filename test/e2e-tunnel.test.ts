@@ -101,6 +101,8 @@ test(
         attempt: 1,
       });
       assert.equal(created.status, "created");
+      // create does not wait for the tunnel's ssh -N.
+      for (let i = 0; i < 100 && tunnelForwards().length === 0; i++) await sleep(50);
       const [forward] = tunnelForwards();
       const [remote, middle, localPort] = forward!.split(":");
       assert.deepEqual([remote, middle], [String(bbPort), "127.0.0.1"], forward);
@@ -108,7 +110,10 @@ test(
       // Only the proxy answers the user API with 403; bb's stand-in here answers 404.
       const status = await new Promise<number>((resolve, reject) =>
         http
-          .get(`http://127.0.0.1:${localPort}/api/v1/projects`, (res) => resolve(res.resume().statusCode!))
+          .get(`http://127.0.0.1:${localPort}/api/v1/projects`, { timeout: 5_000 }, (res) =>
+            resolve(res.resume().statusCode!),
+          )
+          .on("timeout", () => reject(new Error("no answer from the tunnel's local end")))
           .on("error", reject),
       );
       assert.equal(status, 403);
