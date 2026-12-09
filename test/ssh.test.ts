@@ -67,7 +67,7 @@ test("daemon env keeps Codex SQLite off the shared home only when configured", (
   assert.deepEqual(daemonEnv("/workspaces/x"), ["BB_INSTALL_SKIP_SERVICE=1", "CODEX_SQLITE_HOME=/workspaces/x"]);
 });
 
-test("a tunnel runs ssh only when its gate says yes: a gate that says no or throws never reaches the box", async () => {
+test("a tunnel runs ssh only when its gate says yes, with -R <remote port>:127.0.0.1:<local port> (fails if a no or a throw reaches the box, or -R names a bind address)", async () => {
   // Bug: Ona's SSH starts a stopped box, so any ssh run past a no (or an unanswered) gate wakes it.
   const dir = mkdtempSync(join(tmpdir(), "bb-ona-ssh-"));
   const log = join(dir, "ssh.log");
@@ -100,6 +100,8 @@ test("a tunnel runs ssh only when its gate says yes: a gate that says no or thro
     const calls = readFileSync(log, "utf8").trim().split("\n");
     assert.equal(calls.length, 1, calls.join("\n"));
     assert.match(calls[0]!, / env-yes\.ona\.environment$/);
+    // No bind address: sshd binds the devbox end to loopback unless its GatewayPorts says otherwise.
+    assert.match(calls[0]!, / -R 1:127\.0\.0\.1:2 /);
     assert.deepEqual(asked.sort(), ["env-no", "env-throws", "env-yes"]);
   } finally {
     tunnels.stopAll();

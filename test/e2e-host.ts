@@ -120,10 +120,32 @@ export async function startHost(
     writeFileSync(sshLog, "");
     return lines.filter((line) => line !== "" && !line.split(" ").includes("-N"));
   };
+  /** The `-R` argument of every tunnel's `ssh -N` so far; reads without clearing the log. */
+  const tunnelForwards = () =>
+    readFileSync(sshLog, "utf8")
+      .split("\n")
+      .map((line) => line.split(" "))
+      .filter((args) => args.includes("-N"))
+      .map((args) => args[args.indexOf("-R") + 1]!);
   /** Pids of every tunnel the fake started so far, running or not (test/fake-ssh.sh writes them). */
   const tunnelPids = (): number[] => {
     const file = join(dir, "tunnel-pids");
     return existsSync(file) ? readFileSync(file, "utf8").split("\n").filter(Boolean).map(Number) : [];
   };
-  return { host, provider, dir, state, log, envs, patchBox, onaCalls, sshCalls, tunnelPids, close };
+  const bbPort = (health.address() as AddressInfo).port;
+  return {
+    host,
+    provider,
+    dir,
+    bbPort,
+    tunnelForwards,
+    state,
+    log,
+    envs,
+    patchBox,
+    onaCalls,
+    sshCalls,
+    tunnelPids,
+    close,
+  };
 }
