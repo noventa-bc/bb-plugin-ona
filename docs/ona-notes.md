@@ -169,13 +169,15 @@ Facts checked 2026-10-30 unless marked otherwise. Re-check before relying on the
   environment hooks, stops threads with a running turn through the daemon
   (`stopThreadForCurrentState` with `requireStopped`, so a failed stop fails the suspend) and
   force-closes the host's terminals. A drain that runs past its 5-minute deadline fails with
-  "Machine drain exceeded its deadline; old compute is retained" (`boundedDrain`). Then
+  "Machine drain exceeded its deadline; old compute is retained" (`boundedDrain`; the deadline
+  re-arms while a server move freezes writes). Then, when bb holds a daemon session for the host,
   `suspendMachine` asks the daemon to shut down and waits 30 s; a daemon still connected fails
   the suspend with "Machine "<host id>" daemon did not shut down cleanly within 30000ms; suspend
   was cancelled". On a failure bb sets the phase back to `active` (to `suspended` once
   `suspendedAt` is set, which happens after the daemon shut down; it keeps `removing`) and sets
   the host's `lifecycle.message` to "Machine suspension failed: <message>". A follow-up sent
-  during the drain cancels the suspend with 409 `machine_pause_cancelled` and no message.
+  during the drain cancels the suspend with 409 `machine_pause_cancelled`, which is only logged, and
+  leaves no message.
 - bb answers the suspend and resume routes with 202 before the operation runs
   (`startMachineSuspension`, `startMachineResume`; bb 0.51.0, checked 2026-12-09). The host reads
   `suspending` or `resuming` until bb settles it. A suspend asked while another suspend of the
@@ -276,8 +278,7 @@ Facts checked 2026-10-30 unless marked otherwise. Re-check before relying on the
   and a live thread on a `ready` workspace whose teardown is `running` clears that teardown
   status and `retireAt`. Once `retireAt` has passed it asks for the
   removal (`requestEnvironmentRemoval`). `retireGraceMs` defaults to 300000 (5 min) in
-  `environmentProviderPolicySchema`, and the plugin's provider keeps that default (bb 0.51.0,
-  checked 2026-12-09).
+  `environmentProviderPolicySchema` (bb 0.51.0, checked 2026-12-09).
 - bb's periodic sweep runs every 10 s (`setInterval` with `1e4` in
   `server/dist/start-server.js`), except while a server move is frozen. A tick is skipped while the previous run of the
   job is still going (`runPeriodicSweepJob`). A run waits for each workspace it
@@ -288,7 +289,7 @@ Facts checked 2026-10-30 unless marked otherwise. Re-check before relying on the
 - bb 0.51.0's owner-mismatch failure (`PROVIDER_OWNER_MISMATCH_MESSAGE` in
   `server/dist/start-server.js`) sets `lifecycle.teardown.status` to failed and leaves
   `retireAt` as it was; no retry runs while the mismatch lasts (checked 2026-12-09). The
-  message says the workspace belongs to a different plugin or has no recorded owner, and
+  message says the environment provider belongs to a different plugin or has no recorded owner, and
   bb writes no `Needs recovery:` text for it (checked 2026-12-09).
 - A teardown's hook, a retry's included, needs its host active: an inactive host fails the attempt with
   `host_unavailable` (`assertHostActiveForRead`), except while the machine is being
@@ -384,7 +385,7 @@ Facts checked 2026-10-30 unless marked otherwise. Re-check before relying on the
   - declarative `defineCli`
   - `bb.status.needsConfiguration`
   - `ephemeral: true` machines
-- bb 0.51.0 stores a plugin's log lines as one JSON object per line, `{"ts":<epoch ms>,"level":<debug, info, warn or error>,"message":<text>}`, plus `"stack":<text>` when bb logs an error that has a stack (`createPluginEventLog`), in `<data-dir>/plugins/<plugin-id>/logs/plugin.log` (`appendPluginLogLine` and `pluginLogsDir` in the server bundle, checked 2026-12-09). The message is the text the plugin passed to its logger, without the `[plugin:<id>]` prefix that bb's own log line adds (`emitLog`, same bundle, checked 2026-12-09).
+- bb 0.51.0 stores a plugin's log lines as one JSON object per line, `{"ts":<epoch ms>,"level":<debug, info, warn or error>,"message":<text>}`, plus `"stack":<text>` when bb logs an error that has a stack (`createPluginEventLog`), in `<data-dir>/plugins/<plugin-id>/logs/plugin.log` (`appendPluginLogLine` and `pluginDirectory` in the server bundle, checked 2026-12-09). The message is the text the plugin passed to its logger, without the `[plugin:<id>]` prefix that bb's own log line adds (`createPluginEventLog`, same bundle, checked 2026-12-09).
 - bb 0.51.0 caps that file at `PLUGIN_LOG_MAX_BYTES`, 5 * 1024 * 1024 bytes (5 MiB): before a write, a file over the cap is renamed to `plugin.log.1`, replacing the earlier one, so one rotated file is kept (`appendPluginLogLine`, checked 2026-12-09).
 - bb 0.51.0's stored lines survive a bb restart and a plugin reload: `readPluginLogTail` reads `plugin.log.1` and then `plugin.log` from disk (checked 2026-12-09).
 - bb 0.49.0's `bb plugin logs <id>` prints the last 100 lines by default. `-n` (`--lines`) sets the count, and the server's `/plugins/:id/logs` route caps `tail` at 10000, so a larger `-n` prints 10000. Each line prints unchanged (the `logs <id>` command in `host-daemon/dist/bb-chunks/plugin-K4RLPVUQ.js`, and `app.get("/plugins/:id/logs")` in `server/dist/start-server.js`, checked 2026-11-11).
