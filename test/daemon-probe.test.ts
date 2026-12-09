@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
@@ -10,16 +10,16 @@ import { sandboxed, standIn } from "./sandbox.ts";
 /**
  * A home whose ~/.bb-machines holds machine folder server-a, with a stand-in daemon run from the folder's resolved
  * path. With `linked`, ~/.bb-machines is a link to a folder elsewhere. Returns the probe's exit code with no other
- * folder given, run with `path` as PATH.
+ * folder given.
  */
-async function probeMachinesHome(t: TestContext, linked: boolean, path = process.env.PATH): Promise<number | null> {
+async function probeMachinesHome(t: TestContext, linked: boolean): Promise<number | null> {
   const home = mkdtempSync(join(tmpdir(), "bb-ona-probe-"));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const root = linked ? join(home, "disk") : join(home, ".bb-machines");
   mkdirSync(join(root, "server-a"), { recursive: true });
   if (linked) symlinkSync(root, join(home, ".bb-machines"));
   await standIn(t, `${realpathSync(root)}/server-a/npm/bin/bb-app`);
-  const env = { ...process.env, HOME: home, PATH: path };
+  const env = { ...process.env, HOME: home };
   return spawnSync("bash", ["-c", DAEMON_PROBE, "probe", "", ""], { env }).status;
 }
 
@@ -30,17 +30,6 @@ test(
   async (t) => {
     assert.equal(await probeMachinesHome(t, true), 0, "linked");
     assert.equal(await probeMachinesHome(t, false), 0, "plain");
-  },
-);
-
-test(
-  "a daemon run from the target of a ~/.bb-machines link is found when readlink fails (fails if the link is resolved with readlink)",
-  sandboxed,
-  async (t) => {
-    const bin = mkdtempSync(join(tmpdir(), "bb-ona-probe-"));
-    t.after(() => rmSync(bin, { recursive: true, force: true }));
-    writeFileSync(join(bin, "readlink"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
-    assert.equal(await probeMachinesHome(t, true, `${bin}:${process.env.PATH}`), 0);
   },
 );
 

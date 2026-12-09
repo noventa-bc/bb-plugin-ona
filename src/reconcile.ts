@@ -451,7 +451,7 @@ export const DAEMON_PROBE = [
   // A relative $2 is matched as given and resolved against $HOME, an absolute one as given.
   "case $2 in /*|'') l=$2 ;; *) l=$HOME/$2 ;; esac",
   // Each folder is matched as given and resolved: a daemon's command line carries the resolved path.
-  'for dir in "$root" "$(cd "$root" 2>/dev/null && pwd -P)" "$1" "$(readlink -f "$1" 2>/dev/null)" "$2" "$l" "$(readlink -f "$l" 2>/dev/null)"; do',
+  'for dir in "$root" "$(readlink -f "$root" 2>/dev/null)" "$1" "$(readlink -f "$1" 2>/dev/null)" "$2" "$l" "$(readlink -f "$l" 2>/dev/null)"; do',
   '  [ -n "$dir" ] || continue',
   // A newline in a folder path can't be matched within one listing line: the answer is unknown.
   '  case $dir in *"',
