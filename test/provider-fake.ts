@@ -81,6 +81,8 @@ export type Setup = {
   machines?: { id: string; name: string; phase: string; resource: OnaResource | null; provider?: string }[];
   hostReadFails?: "list" | "resource";
   markFails?: boolean;
+  /** A bb before 0.51.0: its plugin API has no `experimental_serverAccess`. */
+  noServerAccess?: boolean;
 };
 
 /** Each command as the gated executor runs it: after a `get` that says RUNNING. */
@@ -143,6 +145,7 @@ export function register({
   machines = [],
   hostReadFails,
   markFails,
+  noServerAccess,
 }: Setup) {
   const calls: string[] = [];
   const tunnels: string[] = [];
@@ -302,6 +305,7 @@ export function register({
     },
   });
   hosts.push(host);
+  if (noServerAccess) Reflect.deleteProperty(host.bb, "experimental_serverAccess");
   const {
     reconnect: reconnectWithMark,
     daemonAlive,
@@ -365,6 +369,7 @@ export function register({
     releasing,
     moves,
     logs: host.harness.logEntries,
+    serverAccess: host.harness.registrations.serverAccessProviders,
   };
 }
 
