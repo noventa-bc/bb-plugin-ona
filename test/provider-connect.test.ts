@@ -1,6 +1,6 @@
 // The connect path, driven through `create` (adopt mode), `resume` and `reconnect` in the fake host of
-// ./provider-fake.ts: the waits for a box Ona is starting or stopping, and the tunnel a failed connect closes. setTimeout and Date are mocked,
-// so each tick is one poll interval and the tests are instant.
+// ./provider-fake.ts: the waits for a box Ona is starting or stopping, and the tunnel a failed connect closes.
+// setTimeout and Date are mocked, so each tick is one poll interval and the tests are instant.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { settle, tick, useFakeClock } from "./fake-clock.ts";

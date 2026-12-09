@@ -488,11 +488,14 @@ test("the daemon probe answers unknown for an exit other than 0 or 1 and for a f
   }
 });
 
-test("the daemon probe gets the box's stored legacy data folder as its only argument, or an empty one (fails if the probe's arguments change)", async () => {
+test("the daemon probe gets /workspaces/.bb-machines and the box's stored legacy data folder, or an empty one (fails if the probe's arguments change)", async () => {
   const { daemonAlive, probes } = register({ found: box("RUNNING") });
   await daemonAlive({ ...adoptedResource, dataDir: "/data/bb" }, new AbortController().signal);
   await daemonAlive(adoptedResource, new AbortController().signal);
-  assert.deepEqual(probes, [["/data/bb"], [""]]);
+  assert.deepEqual(probes, [
+    ["/workspaces/.bb-machines", "/data/bb"],
+    ["/workspaces/.bb-machines", ""],
+  ]);
 });
 
 const devboxRow = {

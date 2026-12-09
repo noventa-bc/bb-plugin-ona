@@ -50,6 +50,9 @@ export const resourceSchema = z.object({
 });
 export type OnaResource = z.infer<typeof resourceSchema>;
 
+/** Boxes connected by plugin versions up to 0.23 can run their daemon from this folder (the daemon probe's $1). */
+const OLD_MACHINES_ROOT = "/workspaces/.bb-machines";
+
 /** Ona names/ids passed to the ona CLI: never option-like, no shell metacharacters. */
 export const onaRef = z.string().regex(ONA_NAME_PATTERN, ONA_NAME_MESSAGE);
 
@@ -571,7 +574,7 @@ export function registerOnaProvider(bb: BbPluginApi, deps: ProviderDeps) {
   async function daemonAlive(resource: OnaResource, signal: AbortSignal): Promise<boolean | null> {
     const { exitCode } = await executorFor(deps.sshBinary, resource.envId, [])
       .exec({
-        command: ["bash", "-c", DAEMON_PROBE, "bb-ona-probe", resource.dataDir ?? ""],
+        command: ["bash", "-c", DAEMON_PROBE, "bb-ona-probe", OLD_MACHINES_ROOT, resource.dataDir ?? ""],
         stdin: "",
         timeoutMs: 15_000,
         signal,

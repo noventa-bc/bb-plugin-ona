@@ -62,7 +62,7 @@ test("environment names are stable per key", () => {
   assert.match(envNameForKey("k1"), /^[a-z]+-[a-z-]+-[0-9a-f]{4}$/);
 });
 
-test("the daemon's environment only skips bb's service install (fails if it sets CODEX_SQLITE_HOME or anything else)", () => {
+test("the daemon's environment only skips bb's service install (fails if it sets any other variable)", () => {
   assert.deepEqual(DAEMON_ENV, ["BB_INSTALL_SKIP_SERVICE=1"]);
 });
 

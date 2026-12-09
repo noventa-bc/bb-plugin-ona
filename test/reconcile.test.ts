@@ -478,17 +478,21 @@ test("a daemon probe whose ps exits 1 after a listing without the daemon answers
   assert.equal(spawnSync("bash", ["-c", DAEMON_PROBE, "probe", dir], { env }).status, 2);
 });
 
-// A legacy folder given through a symlink is matched through its resolved folder, with no ~/.bb-machines link.
-test("a legacy folder given through a symlink finds its daemon when ~/.bb-machines is absent", sandboxed, async (t) => {
-  const home = mkdtempSync(join(tmpdir(), "bb-ona-probe-"));
-  t.after(() => rmSync(home, { recursive: true, force: true }));
-  const machineFolder = join(home, "disk", "server-a");
-  mkdirSync(join(machineFolder, "npm", "bin"), { recursive: true });
-  symlinkSync(machineFolder, join(home, "alias"));
-  await standIn(t, `${realpathSync(machineFolder)}/npm/bin/bb-app`);
-  const env = { ...process.env, HOME: home };
-  assert.equal(spawnSync("bash", ["-c", DAEMON_PROBE, "probe", join(home, "alias")], { env }).status, 0);
-});
+// A machine folder given through a symlink is matched through its resolved folder, with no ~/.bb-machines link.
+test(
+  "a machine folder given through a symlink finds its daemon when ~/.bb-machines is absent",
+  sandboxed,
+  async (t) => {
+    const home = mkdtempSync(join(tmpdir(), "bb-ona-probe-"));
+    t.after(() => rmSync(home, { recursive: true, force: true }));
+    const machineFolder = join(home, "disk", "server-a");
+    mkdirSync(join(machineFolder, "npm", "bin"), { recursive: true });
+    symlinkSync(machineFolder, join(home, "alias"));
+    await standIn(t, `${realpathSync(machineFolder)}/npm/bin/bb-app`);
+    const env = { ...process.env, HOME: home };
+    assert.equal(spawnSync("bash", ["-c", DAEMON_PROBE, "probe", join(home, "alias")], { env }).status, 0);
+  },
+);
 
 // A folder path with a newline can't be matched within one listing line, so the answer is unknown (exit 2).
 test("a daemon probe whose folder path has a newline answers unknown", sandboxed, async (t) => {
@@ -498,17 +502,17 @@ test("a daemon probe whose folder path has a newline answers unknown", sandboxed
   mkdirSync(data, { recursive: true });
   await standIn(t, `${realpathSync(data)}/npm/bin/bb-app`);
   const env = { ...process.env, HOME: home };
-  assert.equal(spawnSync("bash", ["-c", DAEMON_PROBE, "probe", data], { env }).status, 2);
+  assert.equal(spawnSync("bash", ["-c", DAEMON_PROBE, "probe", "", data], { env }).status, 2);
 });
 
 // The probe's own $(ps) subshell carries the folders in its command line; with no daemon running, it is not a match.
 test("a probe with no daemon answers no daemon, though its own ps subshell names the folders", sandboxed, () => {
   const home = mkdtempSync(join(tmpdir(), "bb-ona-probe-"));
   try {
-    const sub = join(home, ".bb-machines", "sub");
-    mkdirSync(sub, { recursive: true });
+    const x = join(home, "X");
+    mkdirSync(join(x, "sub"), { recursive: true });
     const env = { ...process.env, HOME: home };
-    assert.equal(spawnSync("bash", ["-c", DAEMON_PROBE, "probe", sub], { env }).status, 1);
+    assert.equal(spawnSync("bash", ["-c", DAEMON_PROBE, "probe", x, join(x, "sub")], { env }).status, 1);
   } finally {
     rmSync(home, { recursive: true, force: true });
   }

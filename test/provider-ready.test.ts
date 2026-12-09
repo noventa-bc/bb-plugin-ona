@@ -111,7 +111,7 @@ test("a silent probe's timeout keeps its hint and names no empty reason", async 
 
 // Bug: a box whose home folder is never a mount point failed every connect after a 5-minute wait, and a failed
 // create's cleanup then deleted the new box.
-test("a connect runs only the SSH check, the tunnel check, preflight and bootstrap (fails if a home-mount check, a ~/.bb-machines step or a Codex folder check runs)", async () => {
+test("a connect runs only the SSH check, the tunnel check, preflight and bootstrap (fails if any other command runs)", async () => {
   const { resumed, calls } = resume({ found: box("RUNNING") });
   await resumed;
   assert.deepEqual(
