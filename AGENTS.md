@@ -52,7 +52,7 @@ Roadmap items are delivered through the orchestrated flow in `FACTORY.md`.
 
 ## Subagents
 
-This list binds an agent whose brief or definition names a role (builder, reviewer).
+This list binds an agent whose brief or definition names a role (builder, reviewer, researcher).
 
 - `AGENTS.md` is in your context; re-read it only when your branch edits it.
 - Work only in the worktree or scratch folder your brief names. Name every file by its absolute path, run git as `git -C <path> ...` and never rely on `cd`: several worktrees are open at once and the shell's directory drifts between them.
