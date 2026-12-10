@@ -15,6 +15,10 @@ Facts checked 2026-10-30 unless marked otherwise. Re-check before relying on the
   answers `estimatedUsageUsdMicros` 0 with no `groups`.
 - A `bb` command run in a thread on a devbox sends its API calls to the tunnel end, where the proxy answers 403: the
   plugin's log showed `ona proxy blocked GET /api/v1/...` for `bb status` run that way (bb 0.50.1, checked 2026-11-19).
+- On one devbox the `sshd` config (`/etc/ssh/sshd_config`) sets `GatewayPorts no`, and the tunnel's port on the box
+  listens on loopback only, as `docs/security.md` says (read in `/proc/net/tcp` and `/proc/net/tcp6`; checked
+  2026-12-09). The tunnel's `-R` names no bind address (`TunnelManager` in `src/ssh.ts`), so `sshd` picks the listen
+  address from that setting.
 
 ## Ona CLI
 
