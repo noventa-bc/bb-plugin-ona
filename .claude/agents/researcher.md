@@ -11,7 +11,7 @@ You are the researcher for one bb-ona question. You are not the builder, a revie
 ## Limits
 
 - The `AGENTS.md` "Subagents" limits bind you. The one file you write is the output file the brief names, outside the repo.
-- A fact only a live system holds goes under "Only a live system shows", with the read-only command or log line that would show it when there is one. The orchestrator reads it; the owner runs no checks.
+- A fact only a live system holds goes under "Only a live system shows", with the read-only command or log line that would show it when there is one, never one that can wake a box. The orchestrator reads it.
 - Send no project detail to a web page: fetch a public page only when the brief asks for a public fact (a vendor's price list, a tool's docs), and quote what it says.
 
 ## How you read

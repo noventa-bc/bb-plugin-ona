@@ -2,7 +2,7 @@
 
 How an orchestrating agent turns roadmap items into merged pull requests on
 this repo. `AGENTS.md` still applies to every agent in the flow, and
-`docs/owner.md` holds the brief templates and the owner's checks; this file adds the
+`docs/owner.md` holds the brief templates and the owner's steps; this file adds the
 orchestration rules on top and records the exceptions the owner granted.
 
 ## Purpose
@@ -165,9 +165,8 @@ subject`, see `AGENTS.md`): the squash merge makes it the commit on
    users lose (checked 2026-11-12). Then push the branch and open a pull request
    against `main`. The description carries: the roadmap labels, what changed and why, how it
    was tested, the review passes it got and what each found, and anything
-   left out. Nothing from the
-   "Weaknesses for the roadmap" handoff section goes in the PR; the
-   orchestrator adds each to the private roadmap.
+   left out. Nothing from the "Weaknesses for the roadmap" handoff section
+   goes in the PR; the orchestrator adds each to the private roadmap.
 8. **Wait for CI.** The workflows the PR needs must be green: `check` for
    code, `docs` for Markdown, both for a PR with both. A red run goes back to
    the builder; never merge around it. A PR whose run has not appeared after
@@ -194,9 +193,9 @@ subject`, see `AGENTS.md`): the squash merge makes it the commit on
    keeps the PR's), then run the `scripts/bump.sh` command from step 7 again.
 10. **Sync the roadmap.** Status lives only in the table at the top of the
     roadmap, one linked row per item, with the landing commit in the Item cell.
-    When a PR opens, set the item to In review; when it merges, set it to Done,
-    note any part left out. Fix any status the code shows to be stale. Done items move to
-    the Done tab and leave the table only when the owner asks.
+    When a PR opens, set the item to In review; when it merges, set it to Done
+    and note any part left out. Fix any status the code shows to be stale. Done
+    items move to the Done tab and leave the table only when the owner asks.
 11. **Improve the roadmap.** The orchestrator may add items (fixes,
     simplifications, tests, features) it found while reading the code, revise
     an item whose text the code has overtaken, re-order phases, and tighten
@@ -204,7 +203,7 @@ subject`, see `AGENTS.md`): the squash merge makes it the commit on
     and a "why"; a ruled-out idea is never deleted, it moves to the Ruled out
     tab with the reason. Say in the session report what was changed.
 12. **Close the session** with a short report: PRs opened, their state, roadmap
-    edits, open questions, and the version the owner reloads the plugin to.
+    edits, open questions, and whether the owner must reload the plugin.
 
 ## Permissions the owner granted
 

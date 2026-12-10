@@ -64,7 +64,7 @@ npm run check        # Node pin, typecheck, lint, format check, tests
    requires, and merging the PR releases it, with notes
    generated from the merged PR titles, so a user-visible change gets a title
    in user-facing wording. In the body, say what changed and why, how you
-   tested it, and what a maintainer should check live. CI must be green:
+   tested it, and what no test covers. CI must be green:
    `check` (Ubuntu, with Semgrep, shellcheck and a test file per `src/` module)
    and, for Markdown, `docs` (formatting, line limits and dead relative links).
    `main` only changes through squash-merged pull requests.

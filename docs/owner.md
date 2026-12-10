@@ -79,11 +79,10 @@ bb loads the plugin from this folder. After merging into this checkout, or
 after a bb upgrade:
 
 1. Run `~/.bb/bin/bb plugin reload ona`.
-2. Use the plugin, and tell the orchestrator what misbehaves. There is no
-   list of checks to run.
+2. Use the plugin, and tell the orchestrator what misbehaves.
 
-With the owner present, the orchestrator reads `bb ona status` and
-`bb plugin logs ona` after the reload: the same action repeating every pass
+A few minutes after the reload, with the owner present, the orchestrator reads
+`bb ona status` and `bb plugin logs ona`: the same action repeating every pass
 means a repair that never sticks, and an `ona proxy blocked` line for an
 `/internal` path other than `/internal/server-move/*` means the new bb has a
 daemon route `src/proxy.ts` must list.
