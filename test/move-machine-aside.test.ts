@@ -23,7 +23,7 @@ import { test, type TestContext } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import { promisify } from "node:util";
 import { MOVE_MACHINE_ASIDE } from "../src/provider.ts";
-import { DAEMON_PROBE } from "../src/reconcile.ts";
+import { DAEMON_PROBE } from "../src/provider.ts";
 import { brokenTools, partialPs, sandboxed, standIn } from "./sandbox.ts";
 
 // The stand-ins write their ready file after installing their signal handlers.

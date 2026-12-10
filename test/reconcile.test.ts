@@ -5,10 +5,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { OnaSnapshot, type OnaEnvironment } from "../src/ona.ts";
+import { DAEMON_PROBE } from "../src/provider.ts";
 import {
   ALL,
   COOLDOWN_MS,
-  DAEMON_PROBE,
   decide,
   GIVE_UP_AFTER,
   GRACE_MS,

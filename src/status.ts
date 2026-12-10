@@ -1,9 +1,9 @@
 // `bb ona status`: statusRows builds one row per Ona-backed machine from a sync pass's state (bb's view beside Ona's,
 // the box facts and the last action), and formatStatus prints the rows as text.
-import { boxFacts, errorText, reasonOf, type BoxFacts } from "./ona.ts";
+import { boxFacts, errorText, reasonOf, type BoxFacts, type OnaListing } from "./ona.ts";
 import { GIVE_UP_AFTER, RELEASE_IDLE, type HostGuard } from "./reconcile.ts";
-import type { Row, SyncBb, SyncDeps } from "./sync.ts";
-import { liveThreads, stuckThreads } from "./threads.ts";
+import type { OnaResource } from "./provider.ts";
+import { liveThreads, stuckThreads, type LiveThreadsArgs, type ThreadState } from "./threads.ts";
 
 // Only the all-boxes pass (`bb ona sync` with no ref) runs an idle release; every other action needs its machine's pass.
 const giveUpCommand = (action: string, machine: string) =>
@@ -106,15 +106,29 @@ export function formatStatus(rows: StatusRow[], ona: OnaHealth, now = Date.now()
   return [header, ...lines].join("\n");
 }
 
-/** What statusRows reads from its sync pass; the values come in as deps because sync.ts imports this module. */
+/** The parts of a sync pass's machine row that statusRows reads. */
+interface StatusMachine {
+  hostId: string;
+  machine: string;
+  status: string;
+  phase: string;
+  resource: Pick<OnaResource, "envId" | "envName" | "adopted">;
+}
+
+/** What statusRows reads from its sync pass; the values come in as deps because the sync pass imports this module. */
 interface StatusRowsDeps {
-  bb: { sdk: Pick<SyncBb["sdk"], "threads">; log: SyncBb["log"] };
-  snapshot: SyncDeps["snapshot"];
-  machines(): Promise<Row[]>;
-  matchesRef(row: Row, ref: string): boolean;
+  bb: {
+    sdk: {
+      threads: { list(args: LiveThreadsArgs): Promise<readonly (ThreadState & { id: string; updatedAt: number })[]> };
+    };
+    log: { info(message: string): void };
+  };
+  snapshot: { get(): Promise<OnaListing>; readonly latest: OnaListing | null; readonly lastError: string | null };
+  machines(): Promise<StatusMachine[]>;
+  matchesRef(row: StatusMachine, ref: string): boolean;
   missing: ReadonlyMap<string, { phase?: string; archived?: boolean }>;
   guard: HostGuard;
-  tunnels: SyncDeps["tunnels"];
+  tunnels: { status(envId: string): "up" | "connecting" | "off" };
   workspaces(hostId: string, now: number): Promise<{ needsRecovery: number } | null>;
 }
 

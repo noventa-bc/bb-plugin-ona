@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from "node:
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
-import { DAEMON_PROBE } from "../src/reconcile.ts";
+import { DAEMON_PROBE } from "../src/provider.ts";
 import { sandboxed, standIn } from "./sandbox.ts";
 
 /**
