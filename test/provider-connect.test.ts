@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { settle, tick, useFakeClock } from "./fake-clock.ts";
 import { adoptedResource, box, connectCalls, gated, lifecycle, register, resume, start } from "./provider-fake.ts";
+import type { OnaEnvironment } from "../src/ona.ts";
 
 useFakeClock();
 
@@ -210,3 +211,51 @@ test("a rejected stamp in bb ona resume's wake or bb's resume still drops the no
     assert.ok(calls.includes("stop env-1"), via);
   }
 });
+
+const archived: OnaEnvironment = { ...box("STOPPED"), metadata: { name: "box", archivedAt: "2026-12-01T00:00:00Z" } };
+const deleting: OnaEnvironment = { ...box("STOPPED"), spec: { desiredPhase: "ENVIRONMENT_PHASE_DELETED" } };
+const gone: [OnaEnvironment, RegExp][] = [
+  [archived, /^Error: Ona shows box archived, so it was not started\. Unarchive it in Ona, then try again\.$/],
+  [deleting, /^Error: Ona shows box deleting, so it was not started\.$/],
+];
+// A timeout: on a box it starts, the connect polls a clock that only ticks when the test says.
+const startLines = (logs: { message: string }[]) => logs.filter((entry) => entry.message.startsWith("metric start"));
+
+// Bug: on main the provider's resume and the wake called Ona's start on an archived box and on a box Ona was deleting.
+test(
+  "bb's resume refuses a STOPPED box Ona archived or is deleting, and starts nothing (fails if ensureRunning starts it)",
+  { timeout: 1_000 },
+  async () => {
+    for (const [found, refusal] of gone) {
+      const { resumed, calls, logs } = resume({ found });
+      await assert.rejects(resumed, refusal);
+      assert.deepEqual(calls, ["get STOPPED"]);
+      assert.deepEqual(startLines(logs), []);
+    }
+  },
+);
+
+test(
+  "wake refuses a STOPPED box Ona archived or is deleting, and starts nothing (fails if ensureRunning starts it)",
+  { timeout: 1_000 },
+  async () => {
+    for (const [found, refusal] of gone) {
+      const { wake, calls, logs } = register({ found });
+      await assert.rejects(wake(adoptedResource, lifecycle().report, new AbortController().signal), refusal);
+      assert.deepEqual(calls, ["get STOPPED"]);
+      assert.deepEqual(startLines(logs), []);
+    }
+  },
+);
+
+// Ona's list leaves out archived boxes, so adopt finds an archived box "not found"; a box being deleted is listed.
+test(
+  "adopting a STOPPED box Ona is deleting refuses, and starts nothing (fails if ensureRunning starts it)",
+  { timeout: 1_000 },
+  async () => {
+    const { created, calls, logs } = start({ found: deleting });
+    await assert.rejects(created, gone[1]![1]);
+    assert.deepEqual(calls, []);
+    assert.deepEqual(startLines(logs), []);
+  },
+);
