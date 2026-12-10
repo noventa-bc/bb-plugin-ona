@@ -338,6 +338,10 @@ export const reasonOf = (error: string | null) => firstLine(error ?? "") ?? "no 
 const isStopIntent = (desired: string | null | undefined) =>
   desired === "ENVIRONMENT_PHASE_STOPPED" || desired === "ENVIRONMENT_PHASE_DELETED";
 
+/** RUNNING and not being stopped or deleted by Ona: SSH through Ona would start the box again. */
+export const isRunningAndStaying = (env: OnaEnvironment | undefined): boolean =>
+  isRunning(env) && !isStopIntent(env?.spec?.desiredPhase);
+
 /** Whether Ona says a box can take SSH: the rule is in docs/sync.md, safety rule 1. */
 export function readiness(env: OnaEnvironment, started = false): Readiness {
   const desired = env.spec?.desiredPhase;

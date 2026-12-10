@@ -15,7 +15,7 @@ never start or stop a box; bb does that on your action in bb, and starts a stopp
 
 | Ona says                                                                                | bb shows                                                                                                              | The plugin                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Why                                                                                                                                                                                                                              |
 | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| running                                                                                 | active, tunnel up or connecting, disconnected for 45s+, or at once while a thread or bb's workspace work waits for it | checks over SSH whether bb's daemon runs on the box; restarts it only if it doesn't                                                                                                                                                                                                                                                                                                                                                                            | the box was restarted outside bb and the daemon died with it                                                                                                                                                                     |
+| running                                                                                 | active, tunnel up or connecting, disconnected for 45s+, or at once while a thread or bb's workspace work waits for it | checks over SSH whether bb's daemon runs on the box (not while Ona is stopping or deleting it, rule 1); restarts it only if it doesn't                                                                                                                                                                                                                                                                                                                         | the box was restarted outside bb and the daemon died with it                                                                                                                                                                     |
 | running                                                                                 | active, no tunnel (even if still shown connected)                                                                     | reopens the tunnel                                                                                                                                                                                                                                                                                                                                                                                                                                             | the plugin reloaded or bb restarted; bb shows the old connection until it notices the drop                                                                                                                                       |
 | stopped / stopping                                                                      | active, disconnected                                                                                                  | marks the machine suspended without stopping anything; if a thread is waiting, lets bb resume it; a resume bb refuses, rejects or does not settle on active is a failure, with its backoff and the hold kept or started (rule 3). Without a waiting thread, a refused suspend records the error (`bb ona status`). With one and bb keeping the machine active, the next row applies. A suspend that settles in another phase (removing, for one) wakes nothing | stopped in Ona's UI, by the CLI, or by Ona's idle timeout                                                                                                                                                                        |
 | stopped / stopping                                                                      | active, disconnected, a thread waiting, and bb's suspend refused (bb keeps the machine active)                        | starts the box and connects it (`provider.wake`), as a resume would; a failed start backs off like any action                                                                                                                                                                                                                                                                                                                                                  | you are using the box ([0002](decisions/0002-repairs-never-start-or-stop.md)); bb's resume does nothing on an active machine                                                                                                     |
@@ -74,8 +74,8 @@ box, so safety rule 1 does not gate it (checked 2026-11-06 in Ona's help: `updat
    **SSH.** Ona's SSH starts a stopped box, so the plugin uses SSH (tunnel connect and reconnect, `bb ona reconnect`,
    daemon check, cost collector, and the cleanup when you remove an adopted box's machine) only when Ona, asked right
    before it, says the box is running:
-   - an `ona environment list` for tunnels, the daemon check and the cost collector; a daemon restart asks Ona again
-     after the daemon check, right before it starts
+   - an `ona environment list` for tunnels, the daemon check and the cost collector, which also skip a box Ona is
+     stopping or deleting; a daemon restart asks Ona again after the daemon check, right before it starts
    - `ona environment get` for a connect and that cleanup ([0005](decisions/0005-lookup-by-id-counts-as-listing.md))
 
    A cached listing, bb showing the machine connected, a box that is starting or stopping, or a listing that lacks
@@ -83,13 +83,15 @@ box, so safety rule 1 does not gate it (checked 2026-11-06 in Ona's help: `updat
    figure.
 
    **Tunnels.** Every connect attempt of a tunnel asks for one fresh listing (so does each reconnect after `ssh`
-   exits), plus a check when Ona shows the box stopped. A refused tunnel tries again every 10s for a minute, then
-   every minute (every minute while Ona can't be asked). A tunnel closes when bb suspends or removes the machine (unless another machine uses the box), when
-   a create or resume fails, when a wake that started its box fails (a wake of a running box, or of a box Ona started
-   during the wake's waits, keeps its tunnel), or the plugin stops; a blocked create, resume or wake (below) closes
-   nothing. A check that sees the box stopped asks bb to suspend it once bb no longer shows the machine connected. A
-   connect that began before bb suspended or removed the machine and reaches its tunnel open after that fails and
-   opens none: its open is blocked. A pass's reopen is blocked the same way and counts as a failed action.
+   exits) and is refused when Ona is stopping or deleting the box, plus a check when Ona shows the box stopped. After
+   a tunnel that lived over a minute exits, the first reconnect waits 15s. A refused tunnel tries again every 10s for
+   a minute, then every minute (every minute while Ona can't be asked). A tunnel closes when bb suspends or removes
+   the machine (unless another machine uses the box), when a create or resume fails, when a wake that started its box
+   fails (a wake of a running box, or of a box Ona started during the wake's waits, keeps its tunnel), or the plugin
+   stops; a blocked create, resume or wake (below) closes nothing. A check that sees the box stopped asks bb to
+   suspend it once bb no longer shows the machine connected. A connect that began before bb suspended or removed the
+   machine and reaches its tunnel open after that fails and opens none: its open is blocked. A pass's reopen is
+   blocked the same way and counts as a failed action.
 
    **The connect wait.** Every connect (create, resume, the wake, `bb ona reconnect`, a daemon restart) first asks
    `ona environment get` every 5s, for up to 15 minutes, until it says the box is running and so is its dev
@@ -123,8 +125,8 @@ box, so safety rule 1 does not gate it (checked 2026-11-06 in Ona's help: `updat
    try held for Ona can run past it. Every SSH command in a connect (each try of the waits, the preflight and bb's
    bootstrap) asks `ona environment get` first and runs only on a ready answer, read as above: a failed box ends the
    connect with no SSH, and a box on its way or a failed `get` holds the command until Ona says ready, for up to 15
-   minutes. The reverse tunnel's `ssh` is not gated by these waits; its own `shouldConnect` in `server.ts` asks a fresh
-   listing.
+   minutes. The reverse tunnel's `ssh` is not gated by these waits; its own gate, `tunnelGate` in `src/ssh.ts`, asks a
+   fresh listing.
 
    **The 30-minute cap.** A wake (`provider.wake`: a waiting thread on an active machine, and
    `bb ona resume`), a daemon restart (`reconnect`: the heal, and
