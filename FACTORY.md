@@ -22,8 +22,7 @@ the quick fix is right and when it is not.
 - **Orchestrator.** One agent that talks to the owner, reads the roadmap,
   splits items into PR-sized tasks, briefs builders, reviews their output, opens
   PRs, keeps the roadmap in step and updates this file. The path,
-  git, npm and exit-code rules in `AGENTS.md` "Subagents" bind it too (checked
-  2026-11-03).
+  git, npm and exit-code rules in `AGENTS.md` "Subagents" bind it too.
 - **Builder.** One subagent per task, in its own git worktree and branch. It
   writes the code, tests and handoff and leaves them staged; it never pushes.
 - **Reviewer.** A fresh agent (not the builder) briefed to break the change:
@@ -117,21 +116,22 @@ the "skipped or not checked" lines ponytail ends with.
    handoff and the PR from there instead of starting the task again (checked
    2026-11-11).
 6. **Review.** The orchestrator commits the builder's staged work on its
-   branch. Before any commit, the check runs as its own command and its exit
-   code is read first. `.githooks/pre-commit` (set by `npm install`) runs the
+   branch. Before any commit, the check passes on its own: it runs as its own
+   command and its exit code is read first. `.githooks/pre-commit` (set by `npm install`) runs the
    checks on every commit; a checkout without the hook reads the exit code by
    hand (checked 2026-11-03). It reads the handoff and the diff.
    It runs the passes the table below gives the PR, each in its own agent on
-   the branch against `origin/main`. The adversarial brief names the diff, the
-   files it touches and the ways it could fail, never the orchestrator's own
-   verdict. The `code-review` pass follows its recipe by hand, because the
+   the branch against `origin/main`. The adversarial brief fills its line of the template and never carries the
+   orchestrator's own verdict. The `code-review` pass follows its recipe by hand, because the
    Skill itself starts many agents. The ponytail pass runs
    `/ponytail-review branch`. Brief each pass with the template in
    `docs/owner.md`. The standing rules and the report are where step 4 says.
    `.claude/agents/reviewer-adversarial.md`, `reviewer-code.md` and
    `reviewer-ponytail.md` hold each pass's own part. Code is what
-   `docs/review-standards.md` counts as code. A small change to code still gets
-   all three passes on round 1 (owner, checked 2026-11-05).
+   `docs/review-standards.md` counts as code. Round 1 of a PR that changes code runs all
+   three passes however small the change; a PR that changes no code gets one,
+   because three passes on a two-line override overlap (owner, checked
+   2026-11-05).
 
    | PR              | round 1                            | later rounds                                                                |
    | --------------- | ---------------------------------- | --------------------------------------------------------------------------- |
@@ -139,7 +139,7 @@ the "skipped or not checked" lines ponytail ends with.
    | changes no code | code-review                        | code-review; adversarial and ponytail when code changed since they last ran |
 
    Blocking findings go back to the builder. A PR opens after a round with no
-   blocking finding, once the passes it gets have run on code that has not
+   blocking finding, and only once the passes it gets have run on code that has not
    changed since. Check the ten Code Review Rules in `AGENTS.md`.
 
    **Converge.** `docs/review-standards.md` owns the PR's scope (reviewer
@@ -227,7 +227,8 @@ This file is the memory of the flow. Keep it current:
 - When a step failed or wasted time, record what to do instead, next to the step.
 - The guard rule of `AGENTS.md` "How to work" applies, its exception
   included, to what a review or this flow turns up; a guard can also be a rule
-  here. A finding that is only fixed, with no guard, is not closed.
+  here. The guard lands before the PR opens. A finding that is only fixed,
+  with no guard, is not closed.
 - When a rule here conflicts with `AGENTS.md`, fix `AGENTS.md` in the same PR
   so the two agree, and say so in the PR.
 - Keep this file under 300 lines (`docs.yml` checks). An addition names what it removes.
@@ -237,7 +238,7 @@ This file is the memory of the flow. Keep it current:
 
 ## Owner instructions on record
 
-Rules the owner gave that no section above governs.
+Rules the owner gave that no section above states.
 
 - Once per release the orchestrator has an agent audit the safety checks: in
   a scratch copy it removes or inverts each check that enforces a safety rule
