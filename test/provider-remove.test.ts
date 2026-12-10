@@ -8,10 +8,8 @@ import { adoptedResource, box, cleanBox, lifecycle, register } from "./provider-
 
 const createdResource = { envId: "env-1", envName: "box", adopted: false, key: "key-1" };
 
-const remove = (
-  provider: ReturnType<typeof register>["provider"],
-  resource: typeof createdResource & { dataDir?: string },
-) => provider.remove({ report: lifecycle().report, hostId: "host-1", resource, signal: new AbortController().signal });
+const remove = (provider: ReturnType<typeof register>["provider"], resource: typeof createdResource) =>
+  provider.remove({ report: lifecycle().report, hostId: "host-1", resource, signal: new AbortController().signal });
 
 const warnings = (logs: { level: string; message: string }[]) =>
   logs
@@ -101,10 +99,10 @@ test("an adopted remove whose move-aside exits 5 logs that the folder is or hold
   );
 });
 
-test("an adopted remove runs the move-aside on the box's env id with hostId and dataDir as arguments, before the keys go (fails if the target, the args or the order change)", async () => {
+test("an adopted remove runs the move-aside on the box's env id with hostId as its argument, before the keys go (fails if the target, the args or the order change)", async () => {
   const { provider, moves, forgotten } = register({ found: box("RUNNING") });
-  await remove(provider, { ...adoptedResource, dataDir: "/data/bb" });
-  assert.deepEqual(moves, [{ envId: "env-1", args: ["host-1", "/data/bb"], keysKept: true, tunnel: "off" }]);
+  await remove(provider, adoptedResource);
+  assert.deepEqual(moves, [{ envId: "env-1", args: ["host-1"], keysKept: true, tunnel: "off" }]);
   assert.deepEqual(forgotten, ["env-1"]);
 });
 

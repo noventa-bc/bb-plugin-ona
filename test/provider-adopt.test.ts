@@ -210,7 +210,7 @@ test("removing the adopting machine while the creating one still stores the box 
   const { removed, calls, moves, tunnels, forgotten, releasing, logs } = await removeAdopting({});
   assert.deepEqual(removed, { status: "removed" });
   assert.deepEqual(calls, ["get RUNNING", "move-aside"]);
-  assert.deepEqual(moves[0]?.args, ["host-2", ""]);
+  assert.deepEqual(moves[0]?.args, ["host-2"]);
   assert.ok(
     logs.some((entry) => /ona:box \(host-1\) uses .* removing host-2 kept its tunnel and keys/.test(entry.message)),
   );

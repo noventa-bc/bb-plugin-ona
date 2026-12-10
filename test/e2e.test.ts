@@ -4,8 +4,8 @@
 // The tests are one story in file order (shared `resource`, `hosts`,
 // `bootstraps`): run the whole file, not one test by name.
 import assert from "node:assert/strict";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync } from "node:fs";
-import { basename, join } from "node:path";
+import { chmodSync, existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { envNameForKey } from "../src/names.ts";
 import type { OnaResource } from "../src/provider.ts";
@@ -40,6 +40,15 @@ const ctx = {
   },
 };
 let adopted: OnaResource;
+/** The box's ~/.bb-machines under fake-ssh. */
+const machines = () => join(dir, ".bb-machines");
+/** Makes ~/.bb-machines/<name> holding host-id host-2; returns its path. */
+const machineFolder = (name: string) => {
+  const folder = join(machines(), name);
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(join(folder, "host-id"), "host-2\n");
+  return folder;
+};
 
 before(async () => {
   ({ host, provider, dir, state, envs, onaCalls, close, patchBox } = await startHost({
@@ -167,16 +176,14 @@ test("remove never deletes an adopted box", async () => {
   assert.equal((created.resource as OnaResource).adopted, true);
   onaCalls();
   logged();
-  // The script runs locally over fake-ssh, on this machine's legacy data folder.
-  const dataDir = mkdtempSync(join(dir, "data-"));
-  writeFileSync(join(dataDir, "host-id"), "host-2\n");
-  // Bug: a trailing slash made `mv` try to move the folder into itself.
-  adopted = { ...(created.resource as OnaResource), dataDir: `${dataDir}/` };
+  // The script runs locally over fake-ssh, whose HOME is `dir`.
+  const folder = machineFolder("server-2");
+  adopted = created.resource as OnaResource;
   const result = await provider.remove({ ...ctx, resource: adopted, hostId: "host-2" });
   assert.deepEqual(result, { status: "removed" });
   // Bug: the folder stayed, and bb's installer refused to adopt the box again.
-  assert.equal(existsSync(dataDir), false);
-  assert.equal(readdirSync(dir).filter((name) => name.startsWith(`${basename(dataDir)}.old-`)).length, 1);
+  assert.equal(existsSync(folder), false);
+  assert.equal(readdirSync(machines()).filter((name) => name.startsWith("server-2.old-")).length, 1);
   assert.deepEqual(logged(), []);
   assert.deepEqual(onaCalls(), ["environment get env-adopted"]);
   assert.deepEqual(envs(), [box]);
@@ -199,15 +206,12 @@ test("a remove that finds no data folder says so", async () => {
 
 // Bug: a failed move was told only in bb's server log.
 test("a remove that can't move the data folder says how to move it by hand", { skip: asRoot }, async (t) => {
-  const parent = mkdtempSync(join(dir, "read-only-"));
-  const dataDir = join(parent, "data");
-  mkdirSync(dataDir);
-  writeFileSync(join(dataDir, "host-id"), "host-2\n");
-  chmodSync(parent, 0o555);
-  t.after(() => chmodSync(parent, 0o755));
-  const result = await provider.remove({ ...ctx, resource: { ...adopted, dataDir }, hostId: "host-2" });
+  const folder = machineFolder("server-ro");
+  chmodSync(machines(), 0o555);
+  t.after(() => chmodSync(machines(), 0o755));
+  const result = await provider.remove({ ...ctx, resource: adopted, hostId: "host-2" });
   assert.deepEqual(result, { status: "removed" });
-  assert.equal(existsSync(join(dataDir, "host-id")), true);
+  assert.equal(existsSync(join(folder, "host-id")), true);
   const [line, ...rest] = logged();
   assert.match(line ?? "", /^Could not move bb's data folder on brave-otter aside \(exit 1: .*Permission denied\)\. /);
   assert.match(line ?? "", /Before adopting it again, move aside the bb data folder whose host-id is host-2 /);
@@ -217,11 +221,10 @@ test("a remove that can't move the data folder says how to move it by hand", { s
 
 test("removing a stopped adopted box leaves its data folder, says so and keeps the box", async () => {
   patchBox("env-adopted", { phase: "ENVIRONMENT_PHASE_STOPPED" });
-  const dataDir = mkdtempSync(join(dir, "data-"));
-  writeFileSync(join(dataDir, "host-id"), "host-2\n");
-  const result = await provider.remove({ ...ctx, resource: { ...adopted, dataDir }, hostId: "host-2" });
+  const folder = machineFolder("server-stopped");
+  const result = await provider.remove({ ...ctx, resource: adopted, hostId: "host-2" });
   assert.deepEqual(result, { status: "removed" });
-  assert.equal(existsSync(join(dataDir, "host-id")), true, "no SSH to a box Ona doesn't report running");
+  assert.equal(existsSync(join(folder, "host-id")), true, "no SSH to a box Ona doesn't report running");
   const [line, ...rest] = logged();
   assert.match(line ?? "", /^brave-otter isn't running, so bb's data folder on it was left in place\./);
   assert.match(line ?? "", /start it and move aside the bb data folder whose host-id is host-2 /);
