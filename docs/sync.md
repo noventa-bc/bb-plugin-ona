@@ -9,7 +9,7 @@ is recorded in [docs/decisions](decisions/README.md).
 **Who decides what.** Ona decides whether a box exists and is running. bb holds
 your intent: a machine is _active_ (you're using it) or _suspended_ (you're
 not). The plugin compares the two and repairs bb's side. Its automatic repairs
-never start or stop a box; bb does that on your action in bb, and starts a stopped one when it recovers a machine a bb restart left `resuming` or `suspending`, and the plugin starts one only for a waiting thread when bb's resume would do nothing, or on `bb ona resume` (rule 1; decision 0002 lists them).
+never start or stop a box; bb does that on your action in bb, and starts a stopped one when it recovers a machine a bb restart left `resuming` or `suspending` or before it removes a suspended machine that still has a workspace bb created on it, and the plugin starts one only for a waiting thread when bb's resume would do nothing, or on `bb ona resume` (rule 1; decision 0002 lists them).
 
 **What the plugin does** (`decide()` in `src/reconcile.ts`):
 
@@ -307,7 +307,7 @@ If the automatic repairs get in your way, turn them off with
 `bb plugin config ona set autoRepair false`, then `bb plugin reload ona`. With them off, stopped or deleted boxes are
 still marked suspended, tunnels still reopen, idle boxes are still let go after
 `idleDisconnect`, and a waiting thread still resumes or starts a stopped box; `bb ona status`
-shows what would have been done. bb's own recovery after a restart does not read this setting (decision 0002).
+shows what would have been done. bb's own recovery after a restart and its resume before a removal do not read this setting (decision 0002).
 
 **For contributors.** `AGENTS.md` "Where things are" maps the modules and "Coupled changes" says what
 changes with `decide()`; `.semgrep/rules.yml` holds the Semgrep rules CI checks these safety rules with.
