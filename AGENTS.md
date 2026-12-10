@@ -17,6 +17,7 @@ Roadmap items are delivered through the orchestrated flow in `FACTORY.md`.
 - `bb ona` commands: `usage`, `commands` and `onaCommands` in `src/commands.ts`, registered with `bb.cli.register` in `server.ts`.
 - Settings: `bb.settings.define` in `server.ts`.
 - Timer: the `lifecycle-sync` service in `server.ts`; its rules: `timerTick` in `src/time.ts`.
+- bb events that schedule a pass: `watchRealtime` in `src/realtime.ts`.
 - Sync test fakes: `world` in `test/sync-fakes.ts`.
 - Other modules: `src/setup.ts` (prerequisite checks), `src/ona.ts` (ona CLI wrapper, shared listing), `src/status.ts` (`bb ona status`), `src/names.ts` (fun names), `src/daemon-probe.ts` and `src/move-machine-aside.ts` (the provider's two remote scripts and the calls that run them); agent docs: `skills/ona-devboxes/SKILL.md`.
 - Helper scripts: "Commands" below.
