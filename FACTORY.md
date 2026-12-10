@@ -7,9 +7,8 @@ orchestration rules on top and records the exceptions the owner granted.
 
 ## Purpose
 
-Rule 1 of this repo: simplicity, always. The simplest thing that fully
-works beats the clever, the general and the defensive, in code, tests, CI,
-docs and this flow. The goal is a repo that stays maintainable for years
+`AGENTS.md` "How to work" Rule 1 (simplicity) governs code, tests, CI, docs
+and this flow. The goal is a repo that stays maintainable for years
 with one maintainer, not a one-weekend app: small reviewed PRs, a test for
 each bug, a guard for each hazard, docs that stay true, and complexity that
 pays for itself. When a shortcut would be faster today and costlier to keep,
@@ -36,9 +35,8 @@ the quick fix is right and when it is not.
   the options for a decision. It changes no repo file and marks each claim as read
   or inferred; the orchestrator checks the claims it relies on.
 
-Builders and researchers run on Opus at low effort and reviewers on Haiku at max effort by
-default; the role definitions in `.claude/agents/` set it, and a brief for an
-agent without a definition names its model and effort (for example, Haiku at max
+The `model:` and `effort:` lines of the role definitions in `.claude/agents/`
+set each role's default. A brief for an agent without a definition names its model and effort (for example, Haiku at max
 effort for mechanical work). Use Opus at medium effort only per call, with a stated reason
 in its brief: a change to a safety rule or an accepted decision, a tricky
 concurrency or state bug, or a review that must read bb's source. The
@@ -56,10 +54,9 @@ ruleset for every agent in the flow. At session start the orchestrator checks
 its skills are listed (`/reload-plugins` after an install) and sets `/ponytail full`. Its hooks inject the ruleset into
 subagents, so briefs state the scope and need not repeat it. Reviews run
 `/ponytail-review` on a named target (`branch`, or the PR link) in the
-`reviewer-ponytail` agent, briefed as `docs/owner.md` says. A builder marks a
-known limit with a `shortcut:` comment (never an unfixed weakness: that goes to
-the private roadmap); its handoff carries those and the "skipped or not checked"
-lines ponytail ends with.
+`reviewer-ponytail` agent, briefed as `docs/owner.md` says. A builder's handoff
+carries its `shortcut:` comments (the rule is in `AGENTS.md` "How to work") and
+the "skipped or not checked" lines ponytail ends with.
 
 ## Inputs
 
@@ -67,6 +64,10 @@ lines ponytail ends with.
   hands its link to the orchestrator in the session; what of it may enter the
   repo is `AGENTS.md` Code Review Rule 10.
 - Items carry a size and a status. Work only on items the owner names.
+- A roadmap item tagged `[COST]` (it raises what Ona bills) is never worked
+  on without the owner's explicit approval of that item, given with its label.
+  A general "continue" or a list that includes it is not that approval (checked
+  2026-11-06).
 
 ## Flow
 
@@ -89,10 +90,18 @@ lines ponytail ends with.
 2. **Size.** A task is one PR a reviewer can read in one sitting: one roadmap
    item, or a group of its bullets that share files. Split anything larger.
    Independent tasks run in parallel; tasks that touch the same files run in
-   sequence.
+   sequence. Keep up to 5 tasks in flight, and at least 2 when the named items
+   allow. When an item waits on a review, a merge or the owner, take the next
+   independent item the owner named in the session (no shared files, no
+   `[COST]` tag) through the flow, steps 1 to 3 and `AGENTS.md` "Complexity"
+   included, unless the owner said to halt (checked 2026-11-06). When the owner
+   says to halt, finish the step in hand, write the handoffs and report, and
+   open no new PR (checked 2026-11-11).
 3. **Check confidence.** If a task needs a decision only the owner can make (a
    version to pin, a safety rule to bend, a behaviour change users will see),
-   ask before building. Batch the questions into one message.
+   ask before building. Batch the questions into one message. Every feature
+   the CLI has gets a UI control too, unless the owner says it is not needed;
+   ask the owner where it goes (checked 2026-11-05).
 4. **Brief** each builder with the task fields of the template in `docs/owner.md`
    (a reviewer gets the "Reviewer brief template" there, step 6). The standing rules are in
    `AGENTS.md` "Subagents" and, for reviewers, `docs/review-standards.md` "How
@@ -101,27 +110,31 @@ lines ponytail ends with.
 5. **Build** in a worktree, by the `builder`
    definition (`.claude/agents/builder.md`): its commands, failing test first,
    mutants, checks, handoff and report are there. The builder leaves the work
-   staged for the orchestrator and never commits or pushes.
+   staged for the orchestrator and never commits or pushes. A stopped builder
+   cannot be resumed: review the staged work in its worktree and finish the
+   handoff and the PR from there (checked 2026-11-11).
 6. **Review.** The orchestrator commits the builder's staged work on its
-   branch (after the check passes on its own), reads the handoff and the diff,
-   and runs the passes the gate below gives the PR, each in its own agent on the
-   branch against `origin/main`: the adversarial reviewer (brief: the diff, the
+   branch once the check passes on its own. It reads the handoff and the diff.
+   It runs the passes the table below gives the PR, each in its own agent on
+   the branch against `origin/main`. The adversarial brief names the diff, the
    files it touches and the ways it could fail, never the orchestrator's own
-   verdict), `code-review` (its recipe followed by hand: the Skill itself starts
-   many agents) and `/ponytail-review branch`. Brief each with the template in
-   `docs/owner.md`; the standing rules and the report are where step 4 says,
-   and `.claude/agents/reviewer-adversarial.md`, `reviewer-code.md` and
-   `reviewer-ponytail.md` hold each pass's own part. Blocking findings go back to the builder. Code is what
-   `docs/review-standards.md` counts as code. A PR
-   that changes code gets all three passes on its first round, however
-   small the change; a PR that changes no code gets the `code-review` pass
-   alone (owner, checked 2026-11-05: three passes on a two-line override
-   overlap).
-   After that, `code-review` runs every round; the adversarial pass and
-   `/ponytail-review` run on every round whose diff changed code since they
-   last ran. A PR opens after a round with no blocking finding, and only
-   once the passes it gets have run on code that has not changed since.
-   Check the ten Code Review Rules in `AGENTS.md`.
+   verdict. The `code-review` pass follows its recipe by hand, because the
+   Skill itself starts many agents. The ponytail pass runs
+   `/ponytail-review branch`. Brief each pass with the template in
+   `docs/owner.md`. The standing rules and the report are where step 4 says.
+   `.claude/agents/reviewer-adversarial.md`, `reviewer-code.md` and
+   `reviewer-ponytail.md` hold each pass's own part. Code is what
+   `docs/review-standards.md` counts as code. A small change to code still gets
+   all three passes on round 1 (checked 2026-11-05).
+
+   | PR              | round 1                            | later rounds                                                                |
+   | --------------- | ---------------------------------- | --------------------------------------------------------------------------- |
+   | changes code    | adversarial, code-review, ponytail | code-review; adversarial and ponytail when code changed since they last ran |
+   | changes no code | code-review                        | code-review                                                                 |
+
+   Blocking findings go back to the builder. A PR opens after a round with no
+   blocking finding, once the passes it gets have run on code that has not
+   changed since. Check the ten Code Review Rules in `AGENTS.md`.
 
    **Converge.** `docs/review-standards.md` owns the PR's scope (reviewer
    briefs name it), what blocks, what becomes of a finding already on `main`,
@@ -137,7 +150,12 @@ subject`, see `AGENTS.md`): the squash merge makes it the commit on
    the main checkout bumps that checkout), run the check, and commit what it
    changes: it bumps `package.json` as the title requires (or does
    nothing), and CI checks the same rule. A version bump is not a code change
-   for the review passes. Then push the branch and open a pull request
+   for the review passes. A commit subject or PR title is at most 100
+   characters (`scripts/conventional.sh` has the rule; `.githooks/commit-msg`
+   refuses longer, after the pre-commit check has run): measure it first
+   (checked 2026-11-11). Removing a command or a setting is released as a minor
+   version: its PR title is `feat`, never `feat!`, and the PR body says what
+   users lose (checked 2026-11-12). Then push the branch and open a pull request
    against `main`. The description carries: the roadmap labels, what changed and why, how it
    was tested, the review passes it got and what each found, the owner
    live-test steps from the handoff, and anything left out. Nothing from the
@@ -190,6 +208,11 @@ subject`, see `AGENTS.md`): the squash merge makes it the commit on
   PRs, and merge a PR with `scripts/pr-merge.sh` once its review has no
   blocking finding (`docs/review-standards.md`) and CI is green. Nobody commits to `main`
   directly.
+- The path, git, npm and exit-code rules in `AGENTS.md` "Subagents" bind the
+  orchestrator too. Before any commit, the check runs as its own command and
+  its exit code is read before the commit. `.githooks/pre-commit` (set by
+  `npm install`) runs the checks on every commit; a checkout without the hook
+  reads the exit code by hand (checked 2026-11-03).
 - Installing or bumping a dependency inside an owner-approved task is allowed;
   say in the PR which packages changed. Anything else needs a new approval.
 
@@ -201,12 +224,9 @@ This file is the memory of the flow. Keep it current:
   permission, a thing to avoid), add it here in the same session, in the
   section it belongs to. Edit an existing rule rather than adding one.
 - When a step failed or wasted time, record what to do instead, next to the step.
-- When a bug, a source of noise or a repo hazard shows up (in the code, in CI,
-  in a review or in the flow itself), add the guardrail that stops it recurring
-  before the PR opens (a finding already on `main` that the branch does not
-  make reachable or worse takes its guard in its roadmap item, `docs/review-standards.md`): a test with the failing case, a lint rule, a CI step, a
-  `.gitignore` line, or a rule here or in `AGENTS.md`. A finding that is only
-  fixed, with no guard, is not closed.
+- The guard rule of `AGENTS.md` "How to work" covers the code, CI, reviews
+  and this flow; a guard can also be a rule here. The guard lands before the
+  PR opens. A finding that is only fixed, with no guard, is not closed.
 - When a rule here conflicts with `AGENTS.md`, fix `AGENTS.md` in the same PR
   so the two agree, and say so in the PR.
 - Keep this file under 300 lines (`docs.yml` checks). An addition names what it removes.
@@ -216,29 +236,8 @@ This file is the memory of the flow. Keep it current:
 
 ## Owner instructions on record
 
-Rules the owner gave that no section above states. Checked 2026-11-11.
+Rules the owner gave that no section above governs.
 
-- The path, git, npm and exit-code rules in `AGENTS.md` "Subagents" bind the
-  orchestrator too. Before any commit, the check runs as its own command and
-  its exit code is read before the commit. `.githooks/pre-commit` (set by
-  `npm install`) runs the checks on every commit; a checkout without the hook
-  reads the exit code by hand (checked 2026-11-03).
-- A builder that was stopped cannot be resumed. Its worktree keeps the staged
-  work: review it, finish the handoff and the PR from there instead of starting
-  the task again.
-- When the owner says to halt, finish the step in hand, write the handoffs and
-  report, and open no new PR.
-- Removing a command or a setting is released as a minor version: its PR title is
-  `feat`, never `feat!`, and the PR body says what users lose (checked 2026-11-12).
-- Every feature the CLI has gets a UI control too, unless the owner says it is
-  not needed; the orchestrator asks the owner where it goes (checked 2026-11-05).
-- A commit subject or PR title is at most 100 characters (`scripts/conventional.sh`
-  has the rule; `.githooks/commit-msg` refuses longer, after the pre-commit
-  check has run): measure it first.
-- A roadmap item tagged `[COST]` (it raises what Ona bills) is never worked
-  on without the owner's explicit approval of that item, given with its label;
-  a general "continue" or a list that includes it is not that (checked
-  2026-11-06).
 - Once per release the orchestrator has an agent audit the safety checks: in
   a scratch copy it removes or inverts each check that enforces a safety rule
   (`docs/sync.md` rules 1 to 5, Code Review Rules 1 to 8 in `AGENTS.md`) and
