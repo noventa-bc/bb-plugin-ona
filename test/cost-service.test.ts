@@ -39,6 +39,7 @@ function world(options: {
   provider?: "claude-code" | "codex";
   sessions?: string[];
   ona?: string | Error;
+  desired?: string;
   noSession?: boolean;
 }) {
   const kv = new Map<string, unknown>(options.stored ? [[KEY, options.stored]] : []);
@@ -79,7 +80,14 @@ function world(options: {
         listings.count++;
         if (options.ona instanceof Error) throw options.ona;
         return {
-          envs: [{ id: "env-1", metadata: {}, status: { phase: options.ona ?? "ENVIRONMENT_PHASE_RUNNING" } }],
+          envs: [
+            {
+              id: "env-1",
+              metadata: {},
+              spec: { desiredPhase: options.desired },
+              status: { phase: options.ona ?? "ENVIRONMENT_PHASE_RUNNING" },
+            },
+          ],
           at: 0,
         };
       },
@@ -159,6 +167,13 @@ test("bb says connected but a fresh Ona listing says stopped: the stored figure 
   const empty = world({ ona: "ENVIRONMENT_PHASE_STOPPED", turnSeq: 8 });
   assert.equal(await empty.costs.threadCost("t1"), null);
   assert.equal(empty.kv.has(KEY), false);
+});
+
+test("a RUNNING box Ona is stopping gets no collector SSH", async () => {
+  // Bug: the collector's gate was RUNNING alone, so its SSH could start again a box Ona was stopping.
+  const w = world({ desired: "ENVIRONMENT_PHASE_STOPPED", turnSeq: 8 });
+  assert.equal(await w.costs.threadCost("t1"), null);
+  assert.deepEqual(w.collectorRuns, []);
 });
 
 test("bb says connected but Ona can't be asked: the stored figure comes back and no collector runs", async () => {

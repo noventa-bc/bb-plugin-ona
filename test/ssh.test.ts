@@ -5,7 +5,8 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { envNameForKey } from "../src/names.ts";
-import { DAEMON_ENV, shellQuote, sshCapture, sshCheck, sshExecutor, TunnelManager } from "../src/ssh.ts";
+import { DAEMON_ENV, shellQuote, sshCapture, sshCheck, sshExecutor, TunnelManager, tunnelGate } from "../src/ssh.ts";
+import type { OnaEnvironment } from "../src/ona.ts";
 import { pollUntil, sleep } from "../src/time.ts";
 import { enableFakeClock, resetFakeClock, settle, tick } from "./fake-clock.ts";
 
@@ -226,6 +227,66 @@ test("a tunnel whose gate throws (Ona can't be asked) asks again every minute", 
   // Bug: a throw waited 10 s like a refusal, so a logged-out or down Ona CLI was called 6 times a minute per tunnel.
   const gate = () => Promise.reject(new Error("ona environment list failed"));
   assert.deepEqual(await askTimes(gate, 120), [0, 60, 120]);
+});
+
+test("the tunnel gate refuses a RUNNING box Ona is stopping, and asks for a pass only once it reads stopped", async () => {
+  // Bug: the gate checked RUNNING alone, so a reconnect's ssh could start again a box Ona was stopping.
+  const listing = (phase: string) => async () =>
+    [{ id: "env-1", status: { phase }, spec: { desiredPhase: "ENVIRONMENT_PHASE_STOPPED" } }] as OnaEnvironment[];
+  const stopped: string[] = [];
+  const onStopped = (envId: string) => stopped.push(envId);
+  assert.equal(await tunnelGate(listing("ENVIRONMENT_PHASE_RUNNING"), onStopped)("env-1"), false);
+  assert.deepEqual(stopped, []);
+  assert.equal(await tunnelGate(listing("ENVIRONMENT_PHASE_STOPPED"), onStopped)("env-1"), false);
+  assert.deepEqual(stopped, ["env-1"]);
+});
+
+test("a tunnel that lived over a minute waits 15 s before it asks its gate again, and a short-lived one after that 2 s", async (t) => {
+  // Bug: it asked again after 1 s, leaving a stop Ona had begun no time to show in the next listing.
+  const home = mkdtempSync(join(tmpdir(), "tunnel-"));
+  process.env.FAKE_SSH_HOME = home;
+  const exits: string[] = [];
+  const times: number[] = [];
+  const tunnels = new TunnelManager(
+    fakeSsh,
+    () => 1,
+    () => 2,
+    { ...quiet, warn: (line: string) => exits.push(line) },
+    async () => {
+      times.push(Date.now() / 1_000);
+      return times.length <= 2;
+    },
+  );
+  t.after(async () => {
+    tunnels.stopAll();
+    delete process.env.FAKE_SSH_HOME;
+    rmSync(home, { recursive: true });
+    await resetFakeClock();
+  });
+  enableFakeClock();
+  tunnels.ensure("env-1", tunnels.mark());
+  const pids = join(home, "tunnel-pids");
+  // The fake clock stops Date, so the bound reads the real clock: a wait that never ends fails the test instead of hanging the file.
+  const until = async (done: () => boolean) => {
+    for (const end = performance.now() + 10_000; !done(); await settle())
+      assert.ok(performance.now() < end, "timed out");
+  };
+  // fake-ssh.sh creates the file before it writes the pid: only whole lines count (an empty read would be pid 0, this process group).
+  const pidLines = () => (existsSync(pids) ? readFileSync(pids, "utf8").split("\n").slice(0, -1) : []);
+  const nextPid = async (n: number) => {
+    await until(() => pidLines().length >= n);
+    return Number(pidLines()[n - 1]);
+  };
+  const first = await nextPid(1);
+  await tick(61_000);
+  process.kill(first);
+  await until(() => exits.length > 0);
+  await tick(1_000, 15);
+  process.kill(await nextPid(2));
+  await until(() => exits.length > 1);
+  await tick(1_000, 3);
+  await settle();
+  assert.deepEqual(times, [0, 76, 78]);
 });
 
 // Bug: the Ona CLI's upgrade notice was shown as the reason a call failed.

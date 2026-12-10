@@ -59,6 +59,17 @@ test("a daemon restart by a pass that read the machine active before bb removed 
   assert.equal(tunnels.status("env-h1"), "off");
 });
 
+test("a disconnected machine whose box Ona is stopping gets no daemon check and no restart across two passes (fails if the gate is RUNNING alone)", async () => {
+  // Bug: the daemon check asked Ona for RUNNING alone, so its SSH could start again a box Ona was stopping.
+  const stopping = { spec: { desiredPhase: "ENVIRONMENT_PHASE_STOPPED" } };
+  const { sync, calls } = world([idle("h1", { status: "disconnected", lastSeenAt: NOW - HOUR, listed: stopping })], {
+    daemonAlive: false,
+  });
+  await sync.reconcile(new Set(["h1"]), { wait: true, force: true });
+  await sync.reconcile(new Set(["h1"]), { wait: true, force: true });
+  assert.deepEqual(calls, []);
+});
+
 test("a waiting thread on a box Ona stopped is woken after bb's failed suspend closed its tunnel (fails if the wake's mark predates the suspend)", async (t) => {
   const tunnels = manager(t);
   let opened: boolean | undefined;

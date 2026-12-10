@@ -3,7 +3,7 @@
 // that out under the guard, and letting idle boxes go. server.ts wires them to
 // bb's commands and the lifecycle-sync service; tests drive them with a fake of
 // the bb calls below.
-import { errorText, isArchived, isRunning, metric, type OnaListing } from "./ona.ts";
+import { errorText, isArchived, isRunningAndStaying, metric, type OnaListing } from "./ona.ts";
 import type { WakeVia } from "./provider-connect.ts";
 import { clearFailedReleases, PROVIDER_ID, resourceSchema, type OnaResource } from "./provider.ts";
 import {
@@ -429,13 +429,13 @@ export function createSync(deps: SyncDeps) {
               const runningNow = async () => {
                 try {
                   const env = (await snapshot.refresh()).envs.find((e) => e.id === resource.envId);
-                  return env ? isRunning(env) : null;
+                  return env ? isRunningAndStaying(env) : null;
                 } catch (error) {
                   bb.log.warn(`${machine}: Ona couldn't be asked (${errorText(error)})`);
                   return null;
                 }
               };
-              const gone = "Ona no longer reports it running; nothing done";
+              const gone = "Ona no longer reports it running, or is stopping or deleting it; nothing done";
               const running = await runningNow();
               if (running === null) return NOTHING_DONE;
               if (!running) return gone;

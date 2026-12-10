@@ -3,7 +3,15 @@
 // own loopback address.
 import { spawn } from "node:child_process";
 import type { MachineExecutor, PluginLogger } from "@get-bb/plugin-sdk";
-import { errorText, NotReadyError, sshHost, withoutCliNotice } from "./ona.ts";
+import {
+  errorText,
+  isRunningAndStaying,
+  isStopped,
+  NotReadyError,
+  sshHost,
+  withoutCliNotice,
+  type OnaEnvironment,
+} from "./ona.ts";
 import { pollUntil, sleep } from "./time.ts";
 
 const SSH_OPTIONS = ["-o", "BatchMode=yes", "-o", "ServerAliveInterval=15", "-o", "ServerAliveCountMax=3"];
@@ -119,6 +127,21 @@ export async function sshCapture(
   return { exitCode, output: withoutCliNotice(output) };
 }
 
+// Gives a stop Ona has begun time to show in the next listing before the reconnect's ssh could start the box again.
+const AFTER_LONG_TUNNEL_MS = 15_000;
+
+/**
+ * The TunnelManager gate (safety rule 1): yes only when a fresh listing says RUNNING and Ona is not
+ * taking the box down; a box shown stopped calls `onStopped`.
+ */
+export function tunnelGate(list: () => Promise<OnaEnvironment[]>, onStopped: (envId: string) => void) {
+  return async (envId: string) => {
+    const env = (await list()).find((e) => e.id === envId);
+    if (env && isStopped(env)) onStopped(envId);
+    return isRunningAndStaying(env);
+  };
+}
+
 /**
  * Keeps one `ssh -N -R <remotePort>:127.0.0.1:<localPort>` per environment,
  * reconnecting with backoff. `localPort` must be the daemon-only proxy, never
@@ -142,7 +165,7 @@ export class TunnelManager {
   /**
    * `shouldConnect` is asked before every (re)connect. Ona's SSH starts a
    * stopped environment on connect, so reconnecting blindly would undo Ona's
-   * idle auto-stop; return true only when a fresh listing says RUNNING. A
+   * idle auto-stop; return true only as `tunnelGate` does. A
    * false is asked again after 10 s, after 60 s from the 7th in a row; a throw
    * (Ona can't be asked) after 60 s.
    * `onConnected` runs each time a tunnel comes up.
@@ -254,8 +277,9 @@ export class TunnelManager {
           resolve();
         });
       });
-      backoff = Date.now() - started > 60_000 ? 1_000 : Math.min(backoff * 2, 10_000);
-      await sleep(backoff, signal);
+      const long = Date.now() - started > 60_000;
+      backoff = long ? 1_000 : Math.min(backoff * 2, 10_000);
+      await sleep(long ? AFTER_LONG_TUNNEL_MS : backoff, signal);
     }
   }
 }

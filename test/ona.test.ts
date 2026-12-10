@@ -77,7 +77,7 @@ test("isRunning, isStarting and isStopped agree with the fixture phases", async 
 });
 
 test("isRunning, the gate for every SSH (safety rule 1), passes only RUNNING: no other phase and no missing box", () => {
-  // Guards rule 1's whole test: every SSH gate is isRunning alone, so only RUNNING passes and a box the listing lacks doesn't.
+  // Guards rule 1's base test: every SSH gate starts from isRunning, so only RUNNING passes and a box the listing lacks doesn't.
   const box = (phase: string): OnaEnvironment => ({ id: "env-1", metadata: {}, status: { phase } });
   assert.equal(isRunning(box("ENVIRONMENT_PHASE_RUNNING")), true);
   for (const phase of [

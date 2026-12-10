@@ -5,7 +5,7 @@
 // on loopback and nothing goes through a third-party relay.
 import type { BbPluginApi } from "@get-bb/plugin-sdk";
 import { idleDisconnectSchema } from "./src/lifecycle.ts";
-import { errorText, isRunning, isStopped, OnaCli, OnaSnapshot, sshHost } from "./src/ona.ts";
+import { errorText, OnaCli, OnaSnapshot, sshHost } from "./src/ona.ts";
 import {
   cachedLogin,
   checkOnaLogin,
@@ -25,7 +25,7 @@ import { timerTick, TICK_MS } from "./src/time.ts";
 import { createThreadCost } from "./src/cost-service.ts";
 import { rpcContract, type Devbox } from "./src/rpc.ts";
 import { connectedShellRow, threadTerminalPlan, type ShellBackend, type ShellTarget } from "./src/shells.ts";
-import { TunnelManager } from "./src/ssh.ts";
+import { TunnelManager, tunnelGate } from "./src/ssh.ts";
 
 export default async function plugin(bb: BbPluginApi) {
   const settings = bb.settings.define({
@@ -104,18 +104,17 @@ export default async function plugin(bb: BbPluginApi) {
   const hostByEnv = new Map<string, string>();
 
   // Safety rule 1: a tunnel (re)connects only when a listing fetched now says
-  // RUNNING; a cached one can predate a stop made in Ona's UI. A box Ona shows
-  // stopped gets a pass right away (see reconcile).
+  // RUNNING and not being stopped; a cached one can predate a stop made in
+  // Ona's UI. A box Ona shows stopped gets a pass right away (see reconcile).
   const tunnels = new TunnelManager(
     sshPath,
     port,
     () => proxy.port,
     bb.log,
-    async (envId) => {
-      const env = (await snapshot.refresh()).envs.find((e) => e.id === envId);
-      if (env && isStopped(env)) scheduler.schedule(hostByEnv.get(envId) ?? ALL, 0);
-      return isRunning(env);
-    },
+    tunnelGate(
+      async () => (await snapshot.refresh()).envs,
+      (envId) => scheduler.schedule(hostByEnv.get(envId) ?? ALL, 0),
+    ),
     // A tunnel that came back may lead to a box whose daemon died with it;
     // check once bb has had time to hear from the daemon.
     (envId) => scheduler.schedule(hostByEnv.get(envId) ?? ALL, 30_000),
