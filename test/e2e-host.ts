@@ -19,8 +19,6 @@ import plugin from "../server.ts";
 type Env = { id: string; metadata: { name?: string }; status: { phase: string; content?: unknown } };
 export type E2eHost = Awaited<ReturnType<typeof startHost>>;
 
-// The agent sandbox blocks localhost; the e2e files run in CI and outside the sandbox.
-export const local = { skip: process.env.NONO_CAP_FILE ? "needs local ports, blocked in the agent sandbox" : false };
 export const asRoot = process.getuid?.() === 0 && "root ignores folder permissions";
 /** Provider call context; a test that asserts on checkpoints overrides `checkpoint`. */
 export const ctx = {

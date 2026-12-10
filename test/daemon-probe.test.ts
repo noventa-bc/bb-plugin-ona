@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 import { DAEMON_PROBE } from "../src/provider.ts";
-import { sandboxed, standIn } from "./sandbox.ts";
+import { standIn } from "./sandbox.ts";
 
 /**
  * A home whose ~/.bb-machines holds machine folder server-a, with a stand-in daemon run from the folder's resolved
@@ -24,17 +24,13 @@ async function probeMachinesHome(t: TestContext, linked: boolean): Promise<numbe
 }
 
 // On a box whose ~/.bb-machines is a link, bb starts the daemon from the resolved folder.
-test(
-  "a daemon run from ~/.bb-machines, a plain folder or a link's target, is found (fails if the probe ignores the link's target)",
-  sandboxed,
-  async (t) => {
-    assert.equal(await probeMachinesHome(t, true), 0, "linked");
-    assert.equal(await probeMachinesHome(t, false), 0, "plain");
-  },
-);
+test("a daemon run from ~/.bb-machines, a plain folder or a link's target, is found (fails if the probe ignores the link's target)", async (t) => {
+  assert.equal(await probeMachinesHome(t, true), 0, "linked");
+  assert.equal(await probeMachinesHome(t, false), 0, "plain");
+});
 
 // A legacy data folder given through a symlink is matched through its resolved folder.
-test("a symlinked legacy data folder finds a daemon run from its resolved folder", sandboxed, async (t) => {
+test("a symlinked legacy data folder finds a daemon run from its resolved folder", async (t) => {
   const home = mkdtempSync(join(tmpdir(), "bb-ona-probe-"));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const data = join(home, "real", "data");
@@ -46,7 +42,7 @@ test("a symlinked legacy data folder finds a daemon run from its resolved folder
 });
 
 // Folder paths reach awk through the environment, so a backslash in one is matched as written.
-test("a legacy folder whose path has a backslash still finds its daemon", sandboxed, async (t) => {
+test("a legacy folder whose path has a backslash still finds its daemon", async (t) => {
   const home = mkdtempSync(join(tmpdir(), "bb-ona-probe-"));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const data = join(home, "back\\tdata");
@@ -73,13 +69,13 @@ async function legacyDaemon(t: TestContext): Promise<{ env: NodeJS.ProcessEnv; c
 }
 
 // A relative legacy dataDir is resolved against $HOME, the SSH shell's folder, not against the working folder.
-test("a daemon probe resolves a relative legacy folder against HOME, from any working folder", sandboxed, async (t) => {
+test("a daemon probe resolves a relative legacy folder against HOME, from any working folder", async (t) => {
   const { env, cwd } = await legacyDaemon(t);
   assert.equal(spawnSync("bash", ["-c", DAEMON_PROBE, "probe", "", "./legacy"], { env, cwd }).status, 0);
 });
 
 // A daemon started from HOME names the relative legacy folder as given, so the probe matches that text too.
-test("a daemon named as ./legacy/npm/bin/bb-app is found from HOME", sandboxed, async (t) => {
+test("a daemon named as ./legacy/npm/bin/bb-app is found from HOME", async (t) => {
   const home = mkdtempSync(join(tmpdir(), "bb-ona-probe-"));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   mkdirSync(join(home, "legacy", "npm", "bin"), { recursive: true });

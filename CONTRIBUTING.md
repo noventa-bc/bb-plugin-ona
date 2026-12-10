@@ -47,8 +47,7 @@ npm run check        # Node pin, typecheck, lint, format check, tests
    `server.ts` in the SDK's fake bb host with the fake `ona`
    (`test/fake-ona.mjs`, stateful) and fake `ssh`, and drive the plugin as bb
    does; for example, `test/e2e.test.ts` drives the provider's create, suspend,
-   resume and remove. They need a loopback port, so they skip themselves
-   inside the agent sandbox.
+   resume and remove.
 3. Write the least code that solves the whole task. Mark a known limit with a
    `shortcut: <the limit>, <when to upgrade>` comment. Never describe an
    unfixed security weakness in a comment, issue or PR: report it as

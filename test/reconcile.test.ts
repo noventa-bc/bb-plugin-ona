@@ -18,7 +18,7 @@ import {
   type MachineView,
   type OnaView,
 } from "../src/reconcile.ts";
-import { brokenTools, partialPs, sandboxed, standIn } from "./sandbox.ts";
+import { brokenTools, partialPs, standIn } from "./sandbox.ts";
 
 const NOW = 10_000_000;
 const machine = (overrides: Partial<MachineView> = {}): MachineView => ({
@@ -438,7 +438,7 @@ test("snapshot keeps the last good list and reports the error", async () => {
 
 // --- daemon probe (rule 3), run locally ---
 
-test("daemon probe finds a process running from the data folder, and only that", sandboxed, async (t) => {
+test("daemon probe finds a process running from the data folder, and only that", async (t) => {
   const home = mkdtempSync(join(tmpdir(), "bb-ona-probe-"));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const dir = join(home, "data", ".bb-machines");
@@ -466,7 +466,7 @@ test("a daemon probe that can't list processes answers unknown", () => {
 });
 
 // A ps that exits 1 is untrusted even when its listing still shows this shell: unknown (exit 2).
-test("a daemon probe whose ps exits 1 after a listing without the daemon answers unknown", sandboxed, async (t) => {
+test("a daemon probe whose ps exits 1 after a listing without the daemon answers unknown", async (t) => {
   const home = mkdtempSync(join(tmpdir(), "bb-ona-probe-"));
   const bin = mkdtempSync(join(tmpdir(), "bb-ona-probe-"));
   t.after(() => rmSync(home, { recursive: true, force: true }));
@@ -479,23 +479,19 @@ test("a daemon probe whose ps exits 1 after a listing without the daemon answers
 });
 
 // A machine folder given through a symlink is matched through its resolved folder, with no ~/.bb-machines link.
-test(
-  "a machine folder given through a symlink finds its daemon when ~/.bb-machines is absent",
-  sandboxed,
-  async (t) => {
-    const home = mkdtempSync(join(tmpdir(), "bb-ona-probe-"));
-    t.after(() => rmSync(home, { recursive: true, force: true }));
-    const machineFolder = join(home, "disk", "server-a");
-    mkdirSync(join(machineFolder, "npm", "bin"), { recursive: true });
-    symlinkSync(machineFolder, join(home, "alias"));
-    await standIn(t, `${realpathSync(machineFolder)}/npm/bin/bb-app`);
-    const env = { ...process.env, HOME: home };
-    assert.equal(spawnSync("bash", ["-c", DAEMON_PROBE, "probe", join(home, "alias")], { env }).status, 0);
-  },
-);
+test("a machine folder given through a symlink finds its daemon when ~/.bb-machines is absent", async (t) => {
+  const home = mkdtempSync(join(tmpdir(), "bb-ona-probe-"));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const machineFolder = join(home, "disk", "server-a");
+  mkdirSync(join(machineFolder, "npm", "bin"), { recursive: true });
+  symlinkSync(machineFolder, join(home, "alias"));
+  await standIn(t, `${realpathSync(machineFolder)}/npm/bin/bb-app`);
+  const env = { ...process.env, HOME: home };
+  assert.equal(spawnSync("bash", ["-c", DAEMON_PROBE, "probe", join(home, "alias")], { env }).status, 0);
+});
 
 // A folder path with a newline can't be matched within one listing line, so the answer is unknown (exit 2).
-test("a daemon probe whose folder path has a newline answers unknown", sandboxed, async (t) => {
+test("a daemon probe whose folder path has a newline answers unknown", async (t) => {
   const home = mkdtempSync(join(tmpdir(), "bb-ona-probe-"));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const data = join(home, "a\nb");
@@ -506,7 +502,7 @@ test("a daemon probe whose folder path has a newline answers unknown", sandboxed
 });
 
 // The probe's own $(ps) subshell carries the folders in its command line; with no daemon running, it is not a match.
-test("a probe with no daemon answers no daemon, though its own ps subshell names the folders", sandboxed, () => {
+test("a probe with no daemon answers no daemon, though its own ps subshell names the folders", () => {
   const home = mkdtempSync(join(tmpdir(), "bb-ona-probe-"));
   try {
     const x = join(home, "X");

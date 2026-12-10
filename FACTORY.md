@@ -2,7 +2,7 @@
 
 How an orchestrating agent turns roadmap items into merged pull requests on
 this repo. `AGENTS.md` still applies to every agent in the flow, and
-`docs/owner.md` says how the owner starts agents; this file adds the
+`docs/owner.md` holds the brief templates and the owner's checks; this file adds the
 orchestration rules on top and records the exceptions the owner granted.
 
 ## Purpose
