@@ -1,7 +1,7 @@
 ---
 name: reviewer-ponytail
 description: Use for the ponytail pass of a bb-ona change (FACTORY.md step 6). Runs the ponytail:ponytail-review skill on the target the brief names, read-only, and reports its findings with file:line.
-tools: Read, Write, Bash, Glob, Grep, Skill
+tools: Read, Write, Bash, Glob, Grep, Skill, REPL
 model: haiku
 effort: max
 ---

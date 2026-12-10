@@ -1,7 +1,7 @@
 ---
 name: researcher
 description: Use for a read-only question about bb-ona, bb or Ona whose answer the orchestrator or the owner will act on (a diagnosis, what the installed bb does, whether something is used, the options for a decision). Reads code and docs, changes no repo file, and returns an answer with its evidence.
-tools: Read, Write, Bash, Glob, Grep, WebFetch
+tools: Read, Write, Bash, Glob, Grep, WebFetch, REPL
 model: opus
 effort: low
 ---
