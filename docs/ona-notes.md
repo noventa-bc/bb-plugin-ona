@@ -100,6 +100,11 @@ Facts checked 2026-10-30 unless marked otherwise. Re-check before relying on the
   A non-empty `failureMessage` meaning a failed environment is also from the
   API docs; on a live box (checked 2026-11-04) it was null while starting and
   running. `readiness()` in `src/ona.ts` holds what the plugin makes of them.
+  During a delete, `ona environment get` showed the box with
+  `spec.desiredPhase` `ENVIRONMENT_PHASE_DELETED` and `status.phase` STOPPED or
+  RUNNING before it was gone, and a second `ona environment delete` failed with
+  "environment has unexpectedly stopped" (checked 2026-12-10);
+  `deleteRequested()` in `src/ona.ts` reads it.
 - `ona environment ssh --proxy-connect` (the ProxyCommand form) has a `--start`
   flag that defaults to true. A plugin-owned SSH config that passes
   `--start=false` means SSH can never wake a stopped box.

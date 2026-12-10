@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { afterEach, after, test } from "node:test";
 import {
   boxFacts,
+  deleteRequested,
   isArchived,
   isDeleted,
   isRunning,
@@ -235,12 +236,11 @@ test("getEnvironmentIfExists rethrows any other failure: unknown is not gone", a
   }
 });
 
-test("isDeleted is true for a box Ona deleted or is deleting, so remove doesn't delete it again", () => {
-  const env = (phase: string): OnaEnvironment => ({ id: "env-0001", metadata: {}, status: { phase } });
-  assert.equal(isDeleted(env("ENVIRONMENT_PHASE_DELETED")), true);
-  assert.equal(isDeleted(env("ENVIRONMENT_PHASE_DELETING")), true);
-  assert.equal(isDeleted(env("ENVIRONMENT_PHASE_STOPPED")), false);
-  assert.equal(isDeleted(env("ENVIRONMENT_PHASE_RUNNING")), false);
+test("isDeleted reads the phase and deleteRequested the desired phase, each ignoring the other", () => {
+  for (const p of ["DELETED", "DELETING"]) assert.equal(isDeleted(phased(p)), true, p);
+  for (const p of ["STOPPED", "RUNNING"]) assert.equal(isDeleted(phased(p, "DELETED")), false, p);
+  for (const p of ["STOPPED", "RUNNING"]) assert.equal(deleteRequested(phased(p, "DELETED")), true, p);
+  for (const d of ["STOPPED", "RUNNING", undefined]) assert.equal(deleteRequested(phased("RUNNING", d)), false, d);
 });
 
 // Bug: connect probed SSH as soon as Ona started a box, before Ona said it or its dev container was up.

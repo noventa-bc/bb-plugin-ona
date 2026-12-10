@@ -7,6 +7,7 @@ import { ONA_MACHINE_PROVIDER_ID, ONA_NAME_MESSAGE, ONA_NAME_PATTERN } from "./m
 import { byHand, moveMachineAside } from "./move-machine-aside.ts";
 import { envNameForKey } from "./names.ts";
 import {
+  deleteRequested,
   gitKnown,
   isDeleted,
   isRunning,
@@ -454,7 +455,10 @@ export function registerOnaProvider(bb: BbPluginApi, deps: ProviderDeps) {
       }
       await disconnect(owned.envId);
       await deps.forgetBox(owned.envId);
-      if (live) {
+      if (live && deleteRequested(live)) {
+        // A second delete fails while Ona carries out the first (docs/ona-notes.md).
+        bb.log.info(`Ona is already deleting ${nameOf(live, owned)}; not deleting it again`);
+      } else if (live) {
         report.step(`Deleting Ona environment ${nameOf(live, owned)}`);
         await ona.delete(owned.envId, signal);
         bb.log.info(metric("delete", { env: owned.envId, via: "remove" }));

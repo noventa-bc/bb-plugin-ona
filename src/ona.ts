@@ -230,6 +230,11 @@ export function isDeleted(env: OnaEnvironment): boolean {
   return phase === "ENVIRONMENT_PHASE_DELETED" || phase === "ENVIRONMENT_PHASE_DELETING";
 }
 
+/** Ona was asked to delete the box, whatever its phase (see `docs/ona-notes.md`). */
+export function deleteRequested(env: OnaEnvironment): boolean {
+  return env.spec?.desiredPhase === "ENVIRONMENT_PHASE_DELETED";
+}
+
 /**
  * Work on the box that a delete would lose: `count` unpushed commits and `files` uncommitted files.
  * Null when both are zero; Ona leaves out a zero count. `gitKnown` says whether Ona reported the box's git state at all.
