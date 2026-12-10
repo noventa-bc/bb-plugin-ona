@@ -10,7 +10,7 @@ import {
   providerSessions,
   type ClaudeUsageBucket,
 } from "./cost.ts";
-import { errorText, isRunning, type OnaSnapshot } from "./ona.ts";
+import { errorText, isRunningAndStaying, type OnaSnapshot } from "./ona.ts";
 import type { Devbox, ThreadCost } from "./rpc.ts";
 
 /** The parts of bb's plugin API the cost check uses; the real `bb` satisfies it. */
@@ -70,8 +70,8 @@ export function createThreadCost({ bb, runCollector, threadDevbox, snapshot }: C
    * Spend so far for a devbox thread. Cached per thread and recomputed after a new turn
    * finishes: a Claude turn is recomputed once more on a later poll only when its first read priced nothing, and a Codex turn until
    * CODEX_ROUNDS rounds have run for it.
-   * A box that isn't connected, or that a fresh Ona listing doesn't show running, is never
-   * woken: its last known figure is returned instead.
+   * A box that isn't connected, or that a fresh Ona listing doesn't show running or shows Ona stopping or deleting, is
+   * never woken: its last known figure is returned instead.
    */
   async function threadCost(threadId: string): Promise<ThreadCost | null> {
     const devbox = await threadDevbox(threadId);
@@ -123,7 +123,7 @@ export function createThreadCost({ bb, runCollector, threadDevbox, snapshot }: C
           // Safety rule 1: bb's "connected" can lag a stop made in Ona, and SSH would start the box.
           // A failed listing throws into the catch below.
           const env = (await snapshot.refresh()).envs.find((e) => e.id === devbox.envId);
-          if (!isRunning(env)) {
+          if (!isRunningAndStaying(env)) {
             // A stored record is marked checked, so polls skip Ona for 5 minutes.
             // With no record, each poll asks Ona again.
             if (stored) await bb.storage.kv.set(key, { ...stored, checkedAt: Date.now() });
