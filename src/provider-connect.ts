@@ -1,6 +1,14 @@
 // The connect path of the "ona" provider: starts a box, waits for SSH, opens the tunnel, then connects bb's daemon.
 import type { BbPluginApi, MachineExecutor } from "@get-bb/plugin-sdk";
-import { isRunning, isStarting, metric, waitForReady, type OnaEnvironment } from "./ona.ts";
+import {
+  deleteRequested,
+  isArchived,
+  isRunning,
+  isStarting,
+  metric,
+  waitForReady,
+  type OnaEnvironment,
+} from "./ona.ts";
 import type { OnaResource, PluginMachineProviderProgress, ProviderDeps } from "./provider.ts";
 import { short, STOPPED } from "./reconcile.ts";
 import { DAEMON_ENV, pollSsh, shellQuote, sshCapture, sshCheck, sshExecutor } from "./ssh.ts";
@@ -68,10 +76,19 @@ export function connectHelpers(bb: BbPluginApi, deps: ProviderDeps) {
     }
     if (isRunning(env)) return false;
     // Only a box the last read shows stopped or stopping is started (a stop wait that runs out still reaches the start,
-    // which Ona refuses). A deleting, deleted or failed box is refused (docs/sync.md rule 1).
+    // which Ona refuses). A deleting, deleted or failed box is refused, and so is an archived box or one Ona was asked
+    // to delete (docs/sync.md rule 1).
     const phase = env.status?.phase ?? "";
     if (!STOPPED.has(phase)) {
       throw new Error(`Ona shows ${env.metadata.name ?? env.id} ${short(phase || "unknown")}, so it was not started.`);
+    }
+    if (deleteRequested(env)) {
+      throw new Error(`Ona shows ${env.metadata.name ?? env.id} deleting, so it was not started.`);
+    }
+    if (isArchived(env)) {
+      throw new Error(
+        `Ona shows ${env.metadata.name ?? env.id} archived, so it was not started. Unarchive it in Ona, then try again.`,
+      );
     }
     report.step(`Starting Ona environment ${env.metadata.name ?? env.id}`);
     // Logged before the call on purpose: a start that fails may still have started the box, so the line records
