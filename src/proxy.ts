@@ -16,6 +16,7 @@
 // `forwarded`, `x-real-ip`) are stripped.
 import http, { type IncomingHttpHeaders } from "node:http";
 import net from "node:net";
+import type { Duplex } from "node:stream";
 import type { PluginLogger } from "@get-bb/plugin-sdk";
 
 const PUBLIC_GET_PATHS = new Set(["/health", "/install.sh", "/install/version", "/install/bb-app.tgz"]);
@@ -140,7 +141,13 @@ export function startDaemonProxy(target: () => URL, log: PluginLogger): Promise<
     req.pipe(upstream);
   });
 
+  // server.close() waits for upgraded sockets and closeAllConnections() does not close them all, so close() destroys these.
+  const upgraded = new Set<Duplex>();
   server.on("upgrade", (req, socket, head) => {
+    upgraded.add(socket);
+    socket.on("close", () => upgraded.delete(socket));
+    // Listening before the refusal below: a client reset must not become an unhandled error.
+    socket.on("error", () => socket.destroy());
     const rawUrl = req.url ?? "";
     if (req.method !== "GET" || !isAllowedUpgrade(rawUrl)) {
       log.warn(`ona proxy blocked upgrade ${rawUrl.split("?")[0]}`);
@@ -187,7 +194,7 @@ export function startDaemonProxy(target: () => URL, log: PluginLogger): Promise<
       socket.destroy();
     };
     upstream.on("error", close);
-    socket.on("error", close);
+    socket.on("close", () => upstream.destroy());
   });
 
   return new Promise((resolve, reject) => {
@@ -203,6 +210,7 @@ export function startDaemonProxy(target: () => URL, log: PluginLogger): Promise<
         close: () =>
           new Promise<void>((done) => {
             server.closeAllConnections();
+            for (const socket of upgraded) socket.destroy();
             server.close(() => done());
           }),
       });

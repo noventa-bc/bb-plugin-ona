@@ -4,6 +4,7 @@ import net from "node:net";
 import { networkInterfaces } from "node:os";
 import { after, before, test } from "node:test";
 import { filterHeaders, isAllowedRequest, isAllowedUpgrade, startDaemonProxy } from "../src/proxy.ts";
+import { noop, openUpgrade } from "./proxy-fakes.ts";
 
 // Bug: every path under /internal was forwarded, so a route bb added later was reachable from a devbox.
 test("allows only the installer routes and the daemon's /internal routes", () => {
@@ -112,7 +113,6 @@ test("strips identity and forwarding headers", () => {
 let target: http.Server;
 let targetUrl: URL;
 const seen: Array<{ url: string; headers: http.IncomingHttpHeaders }> = [];
-const noop = { debug() {}, info() {}, warn() {}, error() {} };
 before(async () => {
   target = http.createServer((req, res) => {
     seen.push({ url: req.url ?? "", headers: req.headers });
@@ -171,20 +171,13 @@ test("proxy forwards allowed routes and blocks the user API", async () => {
   }
 });
 
-function upgrade(port: number, path: string, method = "GET"): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const socket = net.connect(port, "127.0.0.1", () => {
-      socket.write(
-        `${method} ${path} HTTP/1.1\r\nhost: x\r\nconnection: Upgrade\r\nupgrade: websocket\r\nx-bb-gate-auth: machine\r\n\r\n`,
-      );
-    });
-    let data = "";
-    socket
-      .setEncoding("utf8")
-      .on("data", (c) => (data += c))
-      .on("end", () => resolve(data))
-      .on("error", reject);
-  });
+async function upgrade(port: number, path: string, method = "GET"): Promise<string> {
+  const socket = await openUpgrade(port, path, method);
+  let data = "";
+  socket.setEncoding("utf8").on("data", (c) => (data += c));
+  await new Promise((resolve, reject) => socket.once("end", resolve).once("error", reject));
+  socket.destroy();
+  return data;
 }
 
 test("proxy upgrades only the daemon socket", async () => {
