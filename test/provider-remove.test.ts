@@ -176,3 +176,36 @@ test("a git block with no counts or with both counts zero is clean, so remove an
     assert.deepEqual(deletes(cleaning.calls), ["delete env-1"]);
   }
 });
+
+const askedToDelete = (env: ReturnType<typeof box>) => ({
+  ...env,
+  spec: { desiredPhase: "ENVIRONMENT_PHASE_DELETED" },
+});
+
+// Bug: while Ona deletes a box, `get` can show desired phase DELETED with phase STOPPED or RUNNING; remove ran a
+// second `ona environment delete`, which threw, and bb recorded a failed remove.
+for (const phase of ["STOPPED", "RUNNING"]) {
+  test(`a remove of a clean bb-created box Ona was asked to delete (phase ${phase}) runs no second delete and forgets the box (fails if remove deletes it again)`, async () => {
+    const found = askedToDelete(cleanBox(phase));
+    const { provider, calls, forgotten, tunnels, logs } = register({ found, tunnel: "up", deleteFails: true });
+    assert.deepEqual(await remove(provider, createdResource), { status: "removed" });
+    assert.deepEqual(calls, [`get ${phase}`]);
+    assert.deepEqual(forgotten, ["env-1"]);
+    assert.deepEqual(tunnels, ["stop env-1"]);
+    assert.match(JSON.stringify(logs), /Ona is already deleting box; not deleting it again/);
+  });
+}
+
+test("a remove of a bb-created box Ona was asked to delete still refuses unpushed work or unknown git state and keeps its keys (fails if the refusal is skipped for such a box)", async () => {
+  for (const options of [
+    { found: askedToDelete(box("RUNNING")), unpushed: true },
+    { found: askedToDelete(box("STOPPED")) },
+  ]) {
+    const { provider, calls, forgotten } = register(options);
+    const removed = await remove(provider, createdResource);
+    assert.equal(removed.status, "failed");
+    assert.match(removed.message ?? "", /^Not deleting Ona environment box/);
+    assert.equal(calls.includes("delete env-1"), false);
+    assert.deepEqual(forgotten, []);
+  }
+});

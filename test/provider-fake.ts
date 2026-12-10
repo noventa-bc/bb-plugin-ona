@@ -186,7 +186,7 @@ export function register({
           branch: "feat",
         };
         calls.push("get RUNNING");
-        return { ...box("RUNNING"), status: { phase: "ENVIRONMENT_PHASE_RUNNING", content: { git } } };
+        return { ...found, ...box("RUNNING"), status: { phase: "ENVIRONMENT_PHASE_RUNNING", content: { git } } };
       }
       const answer = phases.length ? next(phases)! : found;
       if (answer instanceof Error) {
