@@ -78,7 +78,7 @@ Model: <Haiku at max effort, or Opus at medium with the reason>
 Round: <n>; the passes this round are the ones FACTORY.md step 6 gives it.
 Scope: the item's code (roadmap label `<label>`); anything outside it goes under "Pre-existing".
 Known roadmap items, not to re-report: <labels only>.
-Adversarial pass: <the files the diff touches and the ways it could fail>.
+Adversarial pass only: <the files the diff touches and the ways it could fail>.
 Check list: <what to check in this diff: the coupled changes it touches, the docs it changes against the code, each new test against the rule its title names, the checks to run>.
 ```
 

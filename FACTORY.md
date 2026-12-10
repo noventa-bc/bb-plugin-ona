@@ -21,7 +21,9 @@ the quick fix is right and when it is not.
 
 - **Orchestrator.** One agent that talks to the owner, reads the roadmap,
   splits items into PR-sized tasks, briefs builders, reviews their output, opens
-  PRs, keeps the roadmap in step and updates this file.
+  PRs, keeps the roadmap in step and updates this file. The path,
+  git, npm and exit-code rules in `AGENTS.md` "Subagents" bind it too (checked
+  2026-11-03).
 - **Builder.** One subagent per task, in its own git worktree and branch. It
   writes the code, tests and handoff and leaves them staged; it never pushes.
 - **Reviewer.** A fresh agent (not the builder) briefed to break the change:
@@ -94,7 +96,7 @@ the "skipped or not checked" lines ponytail ends with.
    allow. When an item waits on a review, a merge or the owner, take the next
    independent item the owner named in the session (no shared files, no
    `[COST]` tag) through the flow, steps 1 to 3 and `AGENTS.md` "Complexity"
-   included, unless the owner said to halt (checked 2026-11-06). When the owner
+   included, rather than wait, unless the owner said to halt (checked 2026-11-06). When the owner
    says to halt, finish the step in hand, write the handoffs and report, and
    open no new PR (checked 2026-11-11).
 3. **Check confidence.** If a task needs a decision only the owner can make (a
@@ -112,9 +114,13 @@ the "skipped or not checked" lines ponytail ends with.
    mutants, checks, handoff and report are there. The builder leaves the work
    staged for the orchestrator and never commits or pushes. A stopped builder
    cannot be resumed: review the staged work in its worktree and finish the
-   handoff and the PR from there (checked 2026-11-11).
+   handoff and the PR from there instead of starting the task again (checked
+   2026-11-11).
 6. **Review.** The orchestrator commits the builder's staged work on its
-   branch once the check passes on its own. It reads the handoff and the diff.
+   branch. Before any commit, the check runs as its own command and its exit
+   code is read first. `.githooks/pre-commit` (set by `npm install`) runs the
+   checks on every commit; a checkout without the hook reads the exit code by
+   hand (checked 2026-11-03). It reads the handoff and the diff.
    It runs the passes the table below gives the PR, each in its own agent on
    the branch against `origin/main`. The adversarial brief names the diff, the
    files it touches and the ways it could fail, never the orchestrator's own
@@ -125,12 +131,12 @@ the "skipped or not checked" lines ponytail ends with.
    `.claude/agents/reviewer-adversarial.md`, `reviewer-code.md` and
    `reviewer-ponytail.md` hold each pass's own part. Code is what
    `docs/review-standards.md` counts as code. A small change to code still gets
-   all three passes on round 1 (checked 2026-11-05).
+   all three passes on round 1 (owner, checked 2026-11-05).
 
    | PR              | round 1                            | later rounds                                                                |
    | --------------- | ---------------------------------- | --------------------------------------------------------------------------- |
    | changes code    | adversarial, code-review, ponytail | code-review; adversarial and ponytail when code changed since they last ran |
-   | changes no code | code-review                        | code-review                                                                 |
+   | changes no code | code-review                        | code-review; adversarial and ponytail when code changed since they last ran |
 
    Blocking findings go back to the builder. A PR opens after a round with no
    blocking finding, once the passes it gets have run on code that has not
@@ -208,11 +214,6 @@ subject`, see `AGENTS.md`): the squash merge makes it the commit on
   PRs, and merge a PR with `scripts/pr-merge.sh` once its review has no
   blocking finding (`docs/review-standards.md`) and CI is green. Nobody commits to `main`
   directly.
-- The path, git, npm and exit-code rules in `AGENTS.md` "Subagents" bind the
-  orchestrator too. Before any commit, the check runs as its own command and
-  its exit code is read before the commit. `.githooks/pre-commit` (set by
-  `npm install`) runs the checks on every commit; a checkout without the hook
-  reads the exit code by hand (checked 2026-11-03).
 - Installing or bumping a dependency inside an owner-approved task is allowed;
   say in the PR which packages changed. Anything else needs a new approval.
 
@@ -224,9 +225,9 @@ This file is the memory of the flow. Keep it current:
   permission, a thing to avoid), add it here in the same session, in the
   section it belongs to. Edit an existing rule rather than adding one.
 - When a step failed or wasted time, record what to do instead, next to the step.
-- The guard rule of `AGENTS.md` "How to work" covers the code, CI, reviews
-  and this flow; a guard can also be a rule here. The guard lands before the
-  PR opens. A finding that is only fixed, with no guard, is not closed.
+- The guard rule of `AGENTS.md` "How to work" applies, its exception
+  included, to what a review or this flow turns up; a guard can also be a rule
+  here. A finding that is only fixed, with no guard, is not closed.
 - When a rule here conflicts with `AGENTS.md`, fix `AGENTS.md` in the same PR
   so the two agree, and say so in the PR.
 - Keep this file under 300 lines (`docs.yml` checks). An addition names what it removes.
@@ -247,9 +248,3 @@ Rules the owner gave that no section above governs.
   goes on the roadmap. Do not add a mutant list, marker comments, a script or
   a workflow for this audit: the owner chose the audit over standing tooling
   (checked 2026-11-11).
-- Keep up to 5 tasks in flight, and at least 2 when the named items allow:
-  when an item waits on a review, a merge or the owner, take the next
-  independent item the owner named in the session (no shared files, no
-  `[COST]` tag) through the flow, steps 1 to 3 and `AGENTS.md` "Complexity"
-  included, rather than wait, unless the owner said to halt (checked
-  2026-11-06).
