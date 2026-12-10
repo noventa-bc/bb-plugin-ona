@@ -22,7 +22,8 @@ the quick fix is right and when it is not.
 - **Orchestrator.** One agent that talks to the owner, reads the roadmap,
   splits items into PR-sized tasks, briefs builders, reviews their output, opens
   PRs, keeps the roadmap in step and updates this file. The path,
-  git, npm and exit-code rules in `AGENTS.md` "Subagents" bind it too.
+  git, npm and exit-code rules in `AGENTS.md` "Subagents" bind it too (checked
+  2026-11-03).
 - **Builder.** One subagent per task, in its own git worktree and branch. It
   writes the code, tests and handoff and leaves them staged; it never pushes.
 - **Reviewer.** A fresh agent (not the builder) briefed to break the change:
@@ -116,7 +117,7 @@ the "skipped or not checked" lines ponytail ends with.
    handoff and the PR from there instead of starting the task again (checked
    2026-11-11).
 6. **Review.** The orchestrator commits the builder's staged work on its
-   branch. Before any commit, the check passes on its own: it runs as its own
+   branch. Before any commit, the check must pass on its own: it runs as its own
    command and its exit code is read first. `.githooks/pre-commit` (set by `npm install`) runs the
    checks on every commit; a checkout without the hook reads the exit code by
    hand (checked 2026-11-03). It reads the handoff and the diff.
@@ -129,7 +130,7 @@ the "skipped or not checked" lines ponytail ends with.
    `.claude/agents/reviewer-adversarial.md`, `reviewer-code.md` and
    `reviewer-ponytail.md` hold each pass's own part. Code is what
    `docs/review-standards.md` counts as code. Round 1 of a PR that changes code runs all
-   three passes however small the change; a PR that changes no code gets one,
+   three passes however small the change; a PR that changes no code gets `code-review` alone,
    because three passes on a two-line override overlap (owner, checked
    2026-11-05).
 
