@@ -351,6 +351,7 @@ export function registerOnaProvider(bb: BbPluginApi, deps: ProviderDeps) {
         if (work) {
           bb.log.info(metric("keep", { env: env.id, via: "cleanup", commits: work.count, files: work.files }));
           await disconnect(env.id);
+          // bb gives this hook no machine id, so the text names a placeholder.
           return {
             status: "failed",
             message: notDeletingMessage(env.metadata.name ?? env.id, env.id, work, "<machine>"),
