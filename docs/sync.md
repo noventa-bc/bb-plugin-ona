@@ -9,7 +9,7 @@ is recorded in [docs/decisions](decisions/README.md).
 **Who decides what.** Ona decides whether a box exists and is running. bb holds
 your intent: a machine is _active_ (you're using it) or _suspended_ (you're
 not). The plugin compares the two and repairs bb's side. Its automatic repairs
-never start or stop a box; bb does that on your action in bb, and starts a stopped one when it recovers a machine a bb restart left `resuming` or `suspending`, and the plugin starts one only for a waiting thread when bb's resume would do nothing, or on `bb ona resume` (rule 1; decision 0002 lists them).
+never start or stop a box; bb does that on your action in bb, and starts a stopped one when it recovers a machine a bb restart left `resuming` or `suspending`, or before it removes a suspended machine that still has a workspace bb created on it, and the plugin starts one only for a waiting thread when bb's resume would do nothing, or on `bb ona resume` (rule 1; decision 0002 lists them).
 
 **What the plugin does** (`decide()` in `src/reconcile.ts`):
 
@@ -55,7 +55,7 @@ box, so safety rule 1 does not gate it (checked 2026-11-06 in Ona's help: `updat
 
 **Safety rules.** Every automatic action keeps these:
 
-1. **Never wake a box, except the starts you ask for and bb's restart recovery.**
+1. **Never wake a box, except the starts you ask for, bb's restart recovery and bb's resume before a removal.**
    _Why: an accidental start costs money and keeps the box up._
 
    The starts allowed; each starts the box only when Ona says it is stopped or stopping (a starting box is waited
@@ -63,11 +63,13 @@ box, so safety rule 1 does not gate it (checked 2026-11-06 in Ona's help: `updat
    - a waiting thread on an active machine whose box Ona stopped (the table's row for a refused suspend, when bb's
      resume would do nothing)
    - `bb ona resume`
-   - bb's own resume (yours, a message or thread waiting on the machine, or its recovery after a bb restart,
-     decision 0002), which reaches the provider's resume
+   - bb's own resume (yours, a message or thread waiting on the machine, its recovery after a bb restart, or the
+     resume it makes before it removes a suspended machine that still has a workspace bb created on it, decision
+     0002), which reaches the provider's resume
 
-   Create, resume, the wake for a waiting thread and `bb ona resume` start the box you asked for, and bb's recovery
-   after a restart starts one you did not (decision 0002) (`ona environment create` for a new box, else
+   Create, resume, the wake for a waiting thread and `bb ona resume` start the box you asked for; bb's recovery
+   after a restart, and `bb machine remove` on a suspended machine that still has a workspace bb created on it,
+   start one you did not ask to start (decision 0002) (`ona environment create` for a new box, else
    `ona environment start` when Ona shows it stopped or stopping, a starting box being waited for; any other phase is
    refused), then connect.
 
@@ -131,7 +133,7 @@ box, so safety rule 1 does not gate it (checked 2026-11-06 in Ona's help: `updat
    **The 30-minute cap.** A wake (`provider.wake`: a waiting thread on an active machine, and
    `bb ona resume`), a daemon restart (`reconnect`: the heal, and
    `bb ona reconnect`) and bb's own resume (the provider's `resume`: Resume in
-   bb, bb's recovery after a restart, and a waiting thread's resume) give up
+   bb, bb's recovery after a restart, a waiting thread's resume, and bb's resume before a removal) give up
    after 30 minutes (`CAP_MINUTES` in `src/provider.ts`), above the 25 minutes
    the stop and start waits share. The cap aborts the signal the call passes down, so it can end an
    inner wait (the tunnel wait or bb's installer wait) before that wait's own
@@ -305,7 +307,7 @@ If the automatic repairs get in your way, turn them off with
 `bb plugin config ona set autoRepair false`, then `bb plugin reload ona`. With them off, stopped or deleted boxes are
 still marked suspended, tunnels still reopen, idle boxes are still let go after
 `idleDisconnect`, and a waiting thread still resumes or starts a stopped box; `bb ona status`
-shows what would have been done. bb's own recovery after a restart does not read this setting (decision 0002).
+shows what would have been done. bb's own recovery after a restart and its resume before a removal do not read this setting (decision 0002).
 
 **For contributors.** `AGENTS.md` "Where things are" maps the modules and "Coupled changes" says what
 changes with `decide()`; `.semgrep/rules.yml` holds the Semgrep rules CI checks these safety rules with.

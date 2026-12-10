@@ -227,6 +227,7 @@ Facts checked 2026-10-30 unless marked otherwise. Re-check before relying on the
   returns at once unless the phase is suspended, suspending or resuming. A resume of
   an active machine does nothing. While a remove runs, `resumeMachine` waits for it and
   resumes nothing (bb 0.51.0, checked 2026-12-09).
+- bb's sweep resumes a persistent machine that is `removing` and suspended (`suspendedAt` set) while it still has an environment whose provider owns its path (a workspace bb created on the machine), before it removes that environment: `sweepProviderMachine` calls `resumeRemovingMachine`, which is `resumeMachineWithIntent(deps, hostId, true)`, and the phase stays `removing`. That is the one call that resumes a machine being removed (bb 0.52.0 server source, checked 2026-12-10).
 - `resumeMachineWithIntent` puts no deadline on the provider's resume: the call ends only when the provider's resume settles or the plugin is released. On success it sets the machine `active`; on failure it sets `suspended` (or `suspending`, when it began there) with "Machine resume failed: …" (bb 0.51.0 server source, checked 2026-12-09).
 - bb's `createMachineBootstrapApi` runs the installer through the provider's `executor.exec` with `timeoutMs` 10 minutes, then waits for the daemon's connection (`enrollments.waitForConnection`) with `timeoutMs` 2 minutes. The plugin's executor asks Ona first (`docs/sync.md` rule 1), so the 10 minutes start once Ona says ready (bb 0.51.0 server source, checked 2026-12-09).
 - bb's `removeMachine` awaits the host's in-flight suspend and resume operations before it removes the host (bb 0.51.0 server source, checked 2026-12-09); `remove` in src/provider.ts relies on it.
@@ -345,8 +346,8 @@ Facts checked 2026-10-30 unless marked otherwise. Re-check before relying on the
 - bb 0.51.0's SDK for a plugin is built by `createNodeBbSdk` with a fetch that gives up after
   `DEFAULT_BB_REQUEST_TIMEOUT_MS` (75 s) and throws an Error named `BbRequestTimeoutError`, while bb
   goes on with the request (checked 2026-12-09 in `server/dist/start-server.js`).
-- bb 0.51.0 refuses a thread spawn into its personal project ("Personal project threads must use a
-  personal workspace", `assertProjectWorkspaceCompatibility`) unless its environment is `reuse`,
+- bb refuses a thread spawn into its personal project ("Personal project threads must use a
+  personal folder" in bb 0.52.0, checked 2026-12-10; `assertProjectWorkspaceCompatibility`) unless its environment is `reuse`,
   `provider`, `project-default`, a host's personal workspace, or a host's `unmanaged` workspace with
   a null path; a host `unmanaged` workspace at a path is refused (checked 2026-12-09).
   An environment's `workspaceProvisionType` is set only for bb's default environment providers

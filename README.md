@@ -39,7 +39,7 @@ and nothing goes through getbb.app or any other third-party relay. Tunnels only
 work while your Mac is awake and bb is running. An open tunnel counts as
 activity to Ona, so the plugin keeps it open only while you use the box, or after bb's restart recovery resumes the machine. After
 `idleDisconnect` (1h by default) without thread activity (counted from the later of a thread's last activity and the box's last create, adopt,
-`bb ona resume`, `bb ona reconnect` or resume by bb: `bb machine resume`, bb's restart recovery or a waiting thread's resume;
+`bb ona resume`, `bb ona reconnect` or resume by bb: `bb machine resume`, bb's restart recovery, a waiting thread's resume or bb's resume before a removal;
 the plugin's own repairs, and its start of a box for a thread waiting on an active machine, do not restart it),
 it closes the tunnel (busy workspaces and failed reads hold the box: the exceptions are in [How bb and Ona stay in sync](docs/sync.md), after the table) and marks the bb machine suspended, but it doesn't stop the
 environment. Ona's
