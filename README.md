@@ -169,7 +169,7 @@ Create a new one from an Ona project. It gets a fun name such as
 another bb machine uses the box, the remove succeeds and keeps it. Otherwise,
 if Ona reports unpushed commits or uncommitted files on the box, or reports no git state
 for it, the remove fails and the box is kept: commit and push, or discard, the work, or delete the box with
-`ona environment delete <id>`, then run `bb machine retry-cleanup`:
+`ona environment delete <id>`, then run `bb machine retry-cleanup <machine>`:
 
 ```sh
 bb machine create --provider ona --inputs '{"mode":"create","project":"my-app"}'

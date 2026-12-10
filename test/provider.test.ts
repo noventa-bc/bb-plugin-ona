@@ -337,6 +337,7 @@ test("an orphan cleanup keeps a created box with unpushed commits and uncommitte
   assert.equal(cleaned.status, "failed");
   if (cleaned.status !== "failed") return;
   assert.match(cleaned.message, /2 unpushed commit\(s\) and 1 uncommitted file\(s\) on branch feat/);
+  assert.match(cleaned.message, /`bb machine retry-cleanup <machine>` again\./);
   assert.deepEqual(tunnels, ["stop env-1"]);
   assert.deepEqual(
     calls.filter((call) => call.startsWith("delete")),
