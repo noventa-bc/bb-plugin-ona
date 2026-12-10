@@ -288,7 +288,7 @@ bb machine remove ona:<name>   # created: deletes the box unless it has unpushed
   was suspended and still has a workspace bb created, bb resumes it before removing it. When that resume fails, bb
   retries the removal later and the machine's status message carries the reason, which names what to fix (an archived
   box: unarchive it in Ona). When the box is gone or Ona is deleting it, nothing can be fixed: once bb's cleanup has
-  failed and no bb daemon is connected for the machine, `bb machine remove <machine> --force` makes bb forget the
+  failed with a workspace still blocking it and no bb daemon is connected for the machine, `bb machine remove <machine> --force` makes bb forget the
   machine's workspaces and go on to the plugin's remove.
 - **"bb's workspace or thread list couldn't be read" in `bb ona status`:** bb's own list of
   that machine's threads or workspaces failed; the box isn't let go while it lasts.
