@@ -285,11 +285,11 @@ bb machine remove ona:<name>   # created: deletes the box unless it has unpushed
   the removal, its message starts "Not deleting Ona environment" and says what to do ("Add a devbox" above has the
   same steps); deleting the box deletes the work on it. If a thread workspace's teardown failed
   (`bb environment list --host <machine>` shows it), follow "workspace(s) may need recovery" above. If the machine
-  was suspended and still has a workspace bb created, bb resumes it before removing it; when that resume fails, the
-  machine's status message reads "Machine resume failed: …" and bb retries the removal later, so fix what the message
-  names (an archived box: unarchive it in Ona). bb accepts `bb machine remove <machine> --force` only after its
-  cleanup failed with a workspace still blocking it and while no bb daemon is connected for the machine; it then drops
-  the machine's workspaces, losing any work left in them, and calls the plugin's remove.
+  was suspended and still has a workspace bb created, bb resumes it before removing it. When that resume fails, bb
+  retries the removal later and the machine's status message carries the reason, which names what to fix (an archived
+  box: unarchive it in Ona). When the box is gone or Ona is deleting it, nothing can be fixed: once bb's cleanup has
+  failed and no bb daemon is connected for the machine, `bb machine remove <machine> --force` makes bb forget the
+  machine's workspaces and go on to the plugin's remove.
 - **"bb's workspace or thread list couldn't be read" in `bb ona status`:** bb's own list of
   that machine's threads or workspaces failed; the box isn't let go while it lasts.
   `bb plugin logs ona` has the error; the next `bb ona status` shows it cleared once bb answers.

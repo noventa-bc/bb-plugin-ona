@@ -79,16 +79,16 @@ export function connectHelpers(bb: BbPluginApi, deps: ProviderDeps) {
     // which Ona refuses). A deleting, deleted or failed box is refused, and so is an archived box or one Ona was asked
     // to delete (docs/sync.md rule 1).
     const phase = env.status?.phase ?? "";
-    const refused = !STOPPED.has(phase)
-      ? short(phase || "unknown")
-      : deleteRequested(env)
-        ? "deleting"
-        : isArchived(env)
-          ? "archived"
-          : "";
-    if (refused) {
-      const hint = refused === "archived" ? " Unarchive it in Ona, then try again." : "";
-      throw new Error(`Ona shows ${env.metadata.name ?? env.id} ${refused}, so it was not started.${hint}`);
+    if (!STOPPED.has(phase)) {
+      throw new Error(`Ona shows ${env.metadata.name ?? env.id} ${short(phase || "unknown")}, so it was not started.`);
+    }
+    if (deleteRequested(env)) {
+      throw new Error(`Ona shows ${env.metadata.name ?? env.id} deleting, so it was not started.`);
+    }
+    if (isArchived(env)) {
+      throw new Error(
+        `Ona shows ${env.metadata.name ?? env.id} archived, so it was not started. Unarchive it in Ona, then try again.`,
+      );
     }
     report.step(`Starting Ona environment ${env.metadata.name ?? env.id}`);
     // Logged before the call on purpose: a start that fails may still have started the box, so the line records

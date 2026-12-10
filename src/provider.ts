@@ -221,7 +221,7 @@ export function registerOnaProvider(bb: BbPluginApi, deps: ProviderDeps) {
    * Starts a box Ona shows stopped (or waits for one that is starting or stopping) and connects bb's daemon: a
    * resume's start and connect, without bb's lifecycle. A waiting thread on an active machine asks for it (decision
    * 0002), and so does `bb ona resume`; the caller checks bb's phase, since a suspended machine is bb's resume's to
-   * start. Ona's other phases (deleting, deleted, failed) are refused: the box is not started. The no-stop flag of the
+   * start. Ona's other phases (deleting, deleted, failed), and a stopped box Ona archived or was asked to delete, are refused: the box is not started. The no-stop flag of the
    * machine (`hostId`) goes first: bb shows the machine active here, so no suspend of bb's can still reach the provider's stop. Resolves true
    * when it called `ona.start`, false when no start was called. It gives up after CAP_MINUTES. `cause` names the caller
    * on the start's metric line.

@@ -218,10 +218,10 @@ const gone: [OnaEnvironment, RegExp][] = [
   [archived, /^Error: Ona shows box archived, so it was not started\. Unarchive it in Ona, then try again\.$/],
   [deleting, /^Error: Ona shows box deleting, so it was not started\.$/],
 ];
-// A timeout: on a box it starts, the connect polls a clock that only ticks when the test says.
 const startLines = (logs: { message: string }[]) => logs.filter((entry) => entry.message.startsWith("metric start"));
 
 // Bug: on main the provider's resume and the wake called Ona's start on an archived box and on a box Ona was deleting.
+// A timeout: on a box it starts, the connect polls a clock that only ticks when the test says.
 test(
   "bb's resume refuses a STOPPED box Ona archived or is deleting, and starts nothing (fails if ensureRunning starts it)",
   { timeout: 1_000 },
@@ -248,7 +248,7 @@ test(
   },
 );
 
-// Ona's list leaves out archived boxes, so adopt finds an archived box "not found"; a box being deleted is listed.
+// Adopt finds a box through the listing, so this case uses a box the listing shows.
 test(
   "adopting a STOPPED box Ona is deleting refuses, and starts nothing (fails if ensureRunning starts it)",
   { timeout: 1_000 },
@@ -257,5 +257,18 @@ test(
     await assert.rejects(created, gone[1]![1]);
     assert.deepEqual(calls, []);
     assert.deepEqual(startLines(logs), []);
+  },
+);
+
+test(
+  "wake refuses a box whose phase is the bare prefix, and starts nothing (fails if a blank short phase reads as no refusal)",
+  { timeout: 1_000 },
+  async () => {
+    const { wake, calls } = register({ found: box("") });
+    await assert.rejects(
+      wake(adoptedResource, lifecycle().report, new AbortController().signal),
+      /so it was not started\.$/,
+    );
+    assert.ok(!calls.includes("start"), calls.join(", "));
   },
 );
