@@ -90,7 +90,7 @@ Change these together, in the same edit.
 - Fix a bug with a failing test first, where a test is possible. A `// Bug:` line names only a bug that was on `main`, not a design tried and dropped inside the PR (git history has it).
 - When you find a bug, a source of noise or anything that can damage the repo, add the guard that stops it recurring in the same change: a test, a lint rule, a CI step, a `.gitignore` line or a written rule here. A finding already on `main` that the branch does not make reachable or worse takes its guard in its roadmap item (`docs/review-standards.md`). Say in the handoff which guard you added.
 - A change to what a sync pass does gets a scenario in a `test/sync-*.test.ts` file (fake bb calls and Ona listing from `test/sync-fakes.ts`): one that `scripts/lines.sh` does not list, or a new `test/sync-<topic>.test.ts` when it lists them all.
-- For `server.ts` code without tests, list owner check steps in the handoff instead.
+- The owner runs no live checks: they use the plugin and report what misbehaves. Name behaviour no test runs (`server.ts` code, a real box) in the handoff under "What no test covers".
 - Put logic in `src/` as pure functions with tests.
 - Every SSH or `ona` call must name the safety rule that covers it, in `docs/sync.md`.
 - Keep changes small. Do not refactor unrelated code.
@@ -137,7 +137,7 @@ Write `.agent/HANDOFF.md` when a task ends. The file is git-ignored. Use these s
 - Needs owner review (big changes planned but not built)
 - `npm run check` output
 - Review findings, and what was done about each
-- Owner live-test steps
+- What no test covers
 - Open questions
 - Weaknesses for the roadmap (private)
 - Process feedback

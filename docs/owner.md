@@ -73,20 +73,20 @@ The ponytail pass runs as the `reviewer-ponytail` definition (Haiku at max effor
 4. Apply "Process feedback" proposals to `AGENTS.md` yourself, if they hold up: agents only propose them.
 5. Remove the worktree: `git worktree remove <worktree>` and `git branch -D agent/<slug>`.
 
-## Verify after upgrading bb (or reloading the plugin)
+## After a merge or a bb upgrade
 
 bb loads the plugin from this folder. After merging into this checkout, or
-after a bb upgrade, run through this list:
+after a bb upgrade:
 
-1. `~/.bb/bin/bb plugin reload ona`, then `bb ona status`.
-2. From inside a devbox, the two probes under "Check it yourself" in
-   `docs/security.md` (403 on `/api/v1/projects`, 200 on `/health`).
-3. One `bb ona new <project>` and one resume of a stopped box, plus the
-   handoff's live-test steps.
-4. A few minutes later, `bb plugin logs ona`: the same action repeating every
-   pass means a repair that never sticks, and an `ona proxy blocked` line for an
-   `/internal` path other than `/internal/server-move/*` means the new bb has a
-   daemon route `src/proxy.ts` must list.
+1. Run `~/.bb/bin/bb plugin reload ona`.
+2. Use the plugin, and tell the orchestrator what misbehaves. There is no
+   list of checks to run.
+
+With the owner present, the orchestrator reads `bb ona status` and
+`bb plugin logs ona` after the reload: the same action repeating every pass
+means a repair that never sticks, and an `ona proxy blocked` line for an
+`/internal` path other than `/internal/server-move/*` means the new bb has a
+daemon route `src/proxy.ts` must list.
 
 ## Release
 

@@ -164,8 +164,8 @@ subject`, see `AGENTS.md`): the squash merge makes it the commit on
    version: its PR title is `feat`, never `feat!`, and the PR body says what
    users lose (checked 2026-11-12). Then push the branch and open a pull request
    against `main`. The description carries: the roadmap labels, what changed and why, how it
-   was tested, the review passes it got and what each found, the owner
-   live-test steps from the handoff, and anything left out. Nothing from the
+   was tested, the review passes it got and what each found, and anything
+   left out. Nothing from the
    "Weaknesses for the roadmap" handoff section goes in the PR; the
    orchestrator adds each to the private roadmap.
 8. **Wait for CI.** The workflows the PR needs must be green: `check` for
@@ -195,8 +195,7 @@ subject`, see `AGENTS.md`): the squash merge makes it the commit on
 10. **Sync the roadmap.** Status lives only in the table at the top of the
     roadmap, one linked row per item, with the landing commit in the Item cell.
     When a PR opens, set the item to In review; when it merges, set it to Done,
-    note any part left out, and put the owner's live-test steps in the Pending
-    Manual Tests tab. Fix any status the code shows to be stale. Done items move to
+    note any part left out. Fix any status the code shows to be stale. Done items move to
     the Done tab and leave the table only when the owner asks.
 11. **Improve the roadmap.** The orchestrator may add items (fixes,
     simplifications, tests, features) it found while reading the code, revise
@@ -205,7 +204,7 @@ subject`, see `AGENTS.md`): the squash merge makes it the commit on
     and a "why"; a ruled-out idea is never deleted, it moves to the Ruled out
     tab with the reason. Say in the session report what was changed.
 12. **Close the session** with a short report: PRs opened, their state, roadmap
-    edits, open questions, and what the owner must test live.
+    edits, open questions, and the version the owner reloads the plugin to.
 
 ## Permissions the owner granted
 
