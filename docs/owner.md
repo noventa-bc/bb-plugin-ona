@@ -1,29 +1,16 @@
 # Owner guide: running agents on this repo
 
-Agents work under the nono sandbox (`.nono/agent.jsonc`). Inside it they can
-read and write their working folder and Claude's own state
-(`~/.claude` and `~/.claude.json`), read the toolchain, and reach only the model APIs. They can't read
-`~/.ssh`, `~/.ona` or `~/.bb`, can't write anywhere else, and can't reach
-localhost, so `ona`, `ssh` to boxes and the live bb server are out of reach.
 Agents never commit to `main`. Outside the orchestrated flow they commit
 nothing and don't push; you review, commit and merge. Inside it, `FACTORY.md`
 (Permissions) says what the orchestrator may do.
 
 ## One-time setup
 
-- `brew install nono` (profile checked with nono 0.81.0; re-run the checks
-  below after upgrading, since nono is pre-1.0).
 - Install the ponytail plugin in Claude Code (installed 5.3.3 on 2026-10-30):
   `claude plugin marketplace add DietrichGebert/ponytail`, then
   `claude plugin install ponytail@ponytail`. It needs `node` on `PATH` for its
   hooks. Leave its optional webhook and ledger settings unset. Agents then
   have `/ponytail`, `/ponytail-review`, `/ponytail-audit` and `/ponytail-debt`.
-- Claude Code keeps its login in the macOS keychain, which the sandbox blocks.
-  Run `claude setup-token` once, then store the token where nono reads it
-  (paste it at the prompt):
-  `security add-generic-password -U -s nono -a claude_code_oauth_token -w`.
-  The scripts have nono pass it in as `CLAUDE_CODE_OAUTH_TOKEN`; an exported
-  `CLAUDE_CODE_OAUTH_TOKEN` takes precedence. Don't write it into a file.
 - `npm install` sets up the git hooks in `.githooks` (`npm ci --ignore-scripts`
   does not); what they run is in `.githooks/pre-commit` and `.githooks/commit-msg`.
 - GitHub repository settings: turn on secret scanning, push protection and
@@ -33,14 +20,6 @@ nothing and don't push; you review, commit and merge. Inside it, `FACTORY.md`
   Markdown-only changes, so a required `check` would block docs PRs.
 
 ## Dispatch
-
-- Unattended: `scripts/agent-run.sh "<task brief>"`. It creates
-  `../bb-ona-worktrees/<slug>` on branch `agent/<slug>`, runs Claude there
-  and prints where the handoff is. `AGENT_BUDGET_USD` caps a run (default 5).
-- Attended: `scripts/agent-shell.sh [claude args...]` from this checkout or a
-  worktree. Prompts stay on.
-- bb threads opened on this repo run outside the sandbox, with only the
-  agent's own permission prompts and `AGENTS.md`. Prefer `agent-shell.sh`.
 
 ### Task brief template
 
@@ -89,7 +68,7 @@ The ponytail pass runs as the `reviewer-ponytail` definition (Haiku at max effor
 1. Read `.agent/HANDOFF.md` in the worktree, then the diff (`git -C <worktree> diff HEAD`; the work is staged).
    Decide on anything under "Needs owner review", and check that each added
    piece of complexity is worth what the handoff says it costs.
-2. Run `npm run check` in the worktree (outside the sandbox, so every test runs) and read its exit code before the commit in step 3.
+2. Run `npm run check` in the worktree and read its exit code before the commit in step 3.
 3. Stage files by name and commit.
 4. Apply "Process feedback" proposals to `AGENTS.md` yourself, if they hold up: agents only propose them.
 5. Remove the worktree: `git worktree remove <worktree>` and `git branch -D agent/<slug>`.
@@ -142,13 +121,3 @@ The plugin writes `metric` lines to its log, which `bb plugin logs ona` prints. 
 `deletes_refused` counts the boxes whose delete was refused at least once, by a remove or by the cleanup after a failed create, not keep lines: a box refused more than once has a keep line for each refusal. `deletes_refused_git_unknown` counts those boxes the same way, from the `git=unknown` keep lines. `connect_secs_stopped_*` covers the connects that worked (`ok=1`) with `box=stopped` or `box=new`, and `connect_secs_running_*` those with `box=running`. `skipped_lines` counts the input lines that are not log lines: lines that are not a JSON object, and JSON objects whose `ts` is not a number a Date can hold or whose `message` is not a string. A log line whose first word is not `metric` is ignored and is not counted in `skipped_lines`.
 
 The numbers cannot see starts made outside the plugin, or lines older than those the command returns. `starts_soon_after_load` counts the resume starts whose `up` is under 300 seconds.
-
-## Sandbox checks (nono 0.81.0, checked 2026-10-30)
-
-- `npm run check` passes inside the sandbox; tests that need local ports or
-  other processes skip themselves there.
-- Reading `~/.ona`, `~/.ssh` and `~/.bb` fails; writing outside the working
-  folder fails; a local listener on `127.0.0.1` can't be reached; a
-  non-allowed domain can't be reached.
-- `agent-run.sh` warns if a run changed `~/.claude/settings.json`, Claude's
-  own config, which the sandbox leaves writable.

@@ -13,7 +13,7 @@ import { CLAUDE_PRICES } from "../src/cost.ts";
 import type { OnaResource } from "../src/provider.ts";
 import { GRACE_MS } from "../src/reconcile.ts";
 import { connectedAtKey, type BbHost } from "../src/sync.ts";
-import { ctx, local, startHost, type E2eHost } from "./e2e-host.ts";
+import { ctx, startHost, type E2eHost } from "./e2e-host.ts";
 
 let host: E2eHost["host"];
 let provider: E2eHost["provider"];
@@ -37,7 +37,6 @@ const stopDaemon = () => {
 };
 
 before(async () => {
-  if (local.skip) return;
   ({ host, provider, dir, patchBox, onaCalls, close } = await startHost({
     machineBootstrap: {
       async bootstrap({ key }) {
@@ -77,10 +76,10 @@ before(async () => {
 
 after(async () => {
   stopDaemon();
-  if (!local.skip) await close();
+  await close();
 });
 
-test("create a box and connect it", local, async () => {
+test("create a box and connect it", async () => {
   const result = await provider.create({
     ...ctx,
     inputs: { mode: "create", project: "Sample Web" },
@@ -103,7 +102,7 @@ test("create a box and connect it", local, async () => {
   onaCalls();
 });
 
-test("bb ona sync on a running box whose daemon is gone restarts the daemon without touching Ona", local, async () => {
+test("bb ona sync on a running box whose daemon is gone restarts the daemon without touching Ona", async () => {
   disconnectHost();
   const result = await host.harness.behavior.runCli(["sync"]);
   assert.equal(result.exitCode, 0, result.stderr);
@@ -114,7 +113,7 @@ test("bb ona sync on a running box whose daemon is gone restarts the daemon with
   assert.ok(calls.length > 0 && calls.every((call) => call === "environment get env-1"), calls.join("\n"));
 });
 
-test("bb ona sync leaves a live daemon alone (rule 3)", local, async () => {
+test("bb ona sync leaves a live daemon alone (rule 3)", async () => {
   // DAEMON_PROBE looks for a process whose command line carries the box's data folder.
   // Two commands, or sh would exec the sleep alone and the folder would leave the argv.
   daemon = spawn("sh", ["-c", `sleep 60; : ${dir}/.bb-machines/x`], { stdio: "ignore", detached: true });
@@ -128,7 +127,7 @@ test("bb ona sync leaves a live daemon alone (rule 3)", local, async () => {
   hosts[0]!.status = "connected";
 });
 
-test("resume while Ona is already starting the box waits for it instead of starting it again", local, async () => {
+test("resume while Ona is already starting the box waits for it instead of starting it again", async () => {
   patchBox(resource.envId, { phase: "ENVIRONMENT_PHASE_STARTING" });
   // Ona finishes starting once resume reports that it is waiting, so the wait is really taken.
   const step = (text: string) => {
@@ -143,49 +142,37 @@ test("resume while Ona is already starting the box waits for it instead of start
 });
 
 // Bug: a thread header listed every bb host to find the one its thread runs on.
-test(
-  "thread_devbox looks up only the thread's host: no hosts.list, one hosts.get, one thread read",
-  local,
-  async () => {
-    const sdk = host.harness.inspection.sdk;
-    const lists = sdk.callsTo("hosts.list").length;
-    const gets = sdk.callsTo("hosts.get").length;
-    const threadReads = sdk.callsTo("threads.get").length;
-    const reply = (await host.harness.behavior.callRpc("thread_devbox", { threadId: "thread-1" })) as {
-      devbox: { hostId: string } | null;
-    };
-    assert.equal(reply.devbox?.hostId, "host-1");
-    assert.equal(sdk.callsTo("hosts.list").length - lists, 0);
-    assert.equal(sdk.callsTo("hosts.get").length - gets, 1);
-    assert.equal(sdk.callsTo("threads.get").length - threadReads, 1);
-  },
-);
+test("thread_devbox looks up only the thread's host: no hosts.list, one hosts.get, one thread read", async () => {
+  const sdk = host.harness.inspection.sdk;
+  const lists = sdk.callsTo("hosts.list").length;
+  const gets = sdk.callsTo("hosts.get").length;
+  const threadReads = sdk.callsTo("threads.get").length;
+  const reply = (await host.harness.behavior.callRpc("thread_devbox", { threadId: "thread-1" })) as {
+    devbox: { hostId: string } | null;
+  };
+  assert.equal(reply.devbox?.hostId, "host-1");
+  assert.equal(sdk.callsTo("hosts.list").length - lists, 0);
+  assert.equal(sdk.callsTo("hosts.get").length - gets, 1);
+  assert.equal(sdk.callsTo("threads.get").length - threadReads, 1);
+});
 
-test(
-  "devboxes_list shows the connected devbox by its host (fails if the list is empty or a row loses its host or status)",
-  local,
-  async () => {
-    const reply = (await host.harness.behavior.callRpc("devboxes_list", null)) as {
-      devboxes: { hostId: string; status: string }[];
-    };
-    assert.deepEqual(
-      reply.devboxes.map(({ hostId, status }) => ({ hostId, status })),
-      [{ hostId: "host-1", status: "connected" }],
-    );
-  },
-);
+test("devboxes_list shows the connected devbox by its host (fails if the list is empty or a row loses its host or status)", async () => {
+  const reply = (await host.harness.behavior.callRpc("devboxes_list", null)) as {
+    devboxes: { hostId: string; status: string }[];
+  };
+  assert.deepEqual(
+    reply.devboxes.map(({ hostId, status }) => ({ hostId, status })),
+    [{ hostId: "host-1", status: "connected" }],
+  );
+});
 
-test(
-  "thread_devbox answers null, from one thread read, for a thread bb has not given a workspace yet",
-  local,
-  async () => {
-    const threadReads = host.harness.inspection.sdk.callsTo("threads.get").length;
-    assert.deepEqual(await host.harness.behavior.callRpc("thread_devbox", { threadId: "thread-2" }), { devbox: null });
-    assert.equal(host.harness.inspection.sdk.callsTo("threads.get").length - threadReads, 1);
-  },
-);
+test("thread_devbox answers null, from one thread read, for a thread bb has not given a workspace yet", async () => {
+  const threadReads = host.harness.inspection.sdk.callsTo("threads.get").length;
+  assert.deepEqual(await host.harness.behavior.callRpc("thread_devbox", { threadId: "thread-2" }), { devbox: null });
+  assert.equal(host.harness.inspection.sdk.callsTo("threads.get").length - threadReads, 1);
+});
 
-test("thread_cost prices a Claude thread from the box's session files and caches it per turn", local, async () => {
+test("thread_cost prices a Claude thread from the box's session files and caches it per turn", async () => {
   assert.deepEqual(await host.harness.behavior.callRpc("thread_cost", { threadId: "thread-0" }), { cost: null });
   // The collector runs over fake ssh with HOME=dir and reads ~/.claude/projects/*/<session>.jsonl.
   const project = join(dir, ".claude", "projects", "-workspaces-app");
@@ -212,7 +199,7 @@ const twoHoursAgo = Date.now() - 2 * 3_600_000;
 
 // Bug: connect stamped the idle clock, so each daemon heal restarted it and a box whose daemon kept dropping was never
 // let go.
-test("a daemon heal leaves the box's idle clock as it was (fails if the heal stamps it)", local, async () => {
+test("a daemon heal leaves the box's idle clock as it was (fails if the heal stamps it)", async () => {
   await host.bb.storage.kv.set(connectedAtKey(resource.envId), twoHoursAgo);
   disconnectHost();
   const result = await host.harness.behavior.runCli(["sync"]);
@@ -220,14 +207,10 @@ test("a daemon heal leaves the box's idle clock as it was (fails if the heal sta
   assert.equal(await host.bb.storage.kv.get(connectedAtKey(resource.envId)), twoHoursAgo);
 });
 
-test(
-  "the healed box, its idle clock still two hours old and no thread on it, is let go at the next pass",
-  local,
-  async () => {
-    hosts[0]!.status = "connected";
-    const result = await host.harness.behavior.runCli(["sync"]);
-    assert.equal(result.exitCode, 0, result.stderr);
-    assert.match(result.stdout ?? "", /last action: release-idle:/);
-    assert.deepEqual(host.harness.inspection.sdk.callsTo("hosts.experimental_suspend"), [[{ hostId: "host-1" }]]);
-  },
-);
+test("the healed box, its idle clock still two hours old and no thread on it, is let go at the next pass", async () => {
+  hosts[0]!.status = "connected";
+  const result = await host.harness.behavior.runCli(["sync"]);
+  assert.equal(result.exitCode, 0, result.stderr);
+  assert.match(result.stdout ?? "", /last action: release-idle:/);
+  assert.deepEqual(host.harness.inspection.sdk.callsTo("hosts.experimental_suspend"), [[{ hostId: "host-1" }]]);
+});

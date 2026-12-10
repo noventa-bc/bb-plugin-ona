@@ -7,11 +7,6 @@ import { join } from "node:path";
 import { after, type TestContext } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 
-// The agent sandbox hides other processes from `ps`; tests that need to see them run in CI and outside the sandbox.
-export const sandboxed = {
-  skip: process.env.NONO_CAP_FILE ? "needs to see other processes, hidden in the agent sandbox" : false,
-};
-
 /**
  * Fake `ps` and `awk` bodies that a box's scripts must not trust: a tool that
  * fails, is missing, or ignores `-o`. The box-script tests run every one, so

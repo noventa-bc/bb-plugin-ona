@@ -47,8 +47,7 @@ npm run check        # Node pin, typecheck, lint, format check, tests
    `server.ts` in the SDK's fake bb host with the fake `ona`
    (`test/fake-ona.mjs`, stateful) and fake `ssh`, and drive the plugin as bb
    does; for example, `test/e2e.test.ts` drives the provider's create, suspend,
-   resume and remove. They need a loopback port, so they skip themselves
-   inside the agent sandbox.
+   resume and remove.
 3. Write the least code that solves the whole task. Mark a known limit with a
    `shortcut:` comment as `AGENTS.md` "How to work" says. Never describe an
    unfixed security weakness in a comment, issue or PR: report it as
@@ -101,7 +100,7 @@ npm run check        # Node pin, typecheck, lint, format check, tests
 | `skills/ona-devboxes/SKILL.md`     | Agents that use the plugin inside bb                                                                                    |
 | `AGENTS.md`                        | Rules for changing the plugin                                                                                           |
 | `FACTORY.md`                       | The maintainer's orchestrated agent flow                                                                                |
-| `docs/owner.md`                    | How the maintainer runs agents, verifies a build and releases                                                           |
+| `docs/owner.md`                    | How the maintainer briefs agents, verifies a build and releases                                                         |
 | `.claude/agents/`                  | What is particular to each agent role; the standing rules are in `AGENTS.md` "Subagents" and `docs/review-standards.md` |
 | `docs/sync.md`, `docs/security.md` | Safety rules and the security model                                                                                     |
 | `docs/ona-notes.md`                | Facts about Ona and bb, each with a checked date                                                                        |

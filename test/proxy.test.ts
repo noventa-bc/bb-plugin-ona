@@ -113,11 +113,7 @@ let target: http.Server;
 let targetUrl: URL;
 const seen: Array<{ url: string; headers: http.IncomingHttpHeaders }> = [];
 const noop = { debug() {}, info() {}, warn() {}, error() {} };
-// The agent sandbox blocks localhost; these tests run in CI and outside the sandbox.
-const local = { skip: process.env.NONO_CAP_FILE ? "needs local ports, blocked in the agent sandbox" : false };
-
 before(async () => {
-  if (local.skip) return;
   target = http.createServer((req, res) => {
     seen.push({ url: req.url ?? "", headers: req.headers });
     res.end(`ok ${req.url}`);
@@ -152,7 +148,7 @@ function get(port: number, path: string, headers: Record<string, string> = {}) {
   });
 }
 
-test("proxy forwards allowed routes and blocks the user API", local, async () => {
+test("proxy forwards allowed routes and blocks the user API", async () => {
   const proxy = await startDaemonProxy(() => targetUrl, noop);
   try {
     seen.length = 0;
@@ -191,7 +187,7 @@ function upgrade(port: number, path: string, method = "GET"): Promise<string> {
   });
 }
 
-test("proxy upgrades only the daemon socket", local, async () => {
+test("proxy upgrades only the daemon socket", async () => {
   const proxy = await startDaemonProxy(() => targetUrl, noop);
   try {
     seen.length = 0;
@@ -209,7 +205,7 @@ test("proxy upgrades only the daemon socket", local, async () => {
   }
 });
 
-test("a rejected upgrade is closed, not spliced", local, async () => {
+test("a rejected upgrade is closed, not spliced", async () => {
   const proxy = await startDaemonProxy(() => targetUrl, noop);
   try {
     seen.length = 0;
@@ -240,7 +236,7 @@ test("a rejected upgrade is closed, not spliced", local, async () => {
   }
 });
 
-test("the proxy listens on loopback only (fails if it binds another interface)", local, async (t) => {
+test("the proxy listens on loopback only (fails if it binds another interface)", async (t) => {
   const address = Object.values(networkInterfaces())
     .flat()
     .find((a) => a?.family === "IPv4" && !a.internal)?.address;

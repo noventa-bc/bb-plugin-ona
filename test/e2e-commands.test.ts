@@ -11,7 +11,7 @@ import { sshHost } from "../src/ona.ts";
 import { connectedAtKey, type BbHost, type ThreadRecord } from "../src/sync.ts";
 import type { StatusRow } from "../src/status.ts";
 import { sleep } from "../src/time.ts";
-import { alive, ctx, local, startHost, type E2eHost } from "./e2e-host.ts";
+import { alive, ctx, startHost, type E2eHost } from "./e2e-host.ts";
 
 const HOUR = 3_600_000;
 const STOPPED = "ENVIRONMENT_PHASE_STOPPED";
@@ -79,7 +79,6 @@ async function waitForLog(text: string): Promise<void> {
 }
 
 before(async () => {
-  if (local.skip) return;
   ({ host, provider, log, envs, state, patchBox, onaCalls, sshCalls, tunnelPids, close } = await startHost({
     machineBootstrap: {
       async bootstrap({ key }) {
@@ -111,10 +110,10 @@ before(async () => {
 });
 
 after(async () => {
-  if (!local.skip) await close();
+  await close();
 });
 
-test("create a box and connect it; bb ona status --json shows the machine", local, async () => {
+test("create a box and connect it; bb ona status --json shows the machine", async () => {
   const result = await provider.create({
     ...ctx,
     inputs: { mode: "create", project: "Sample Web" },
@@ -147,7 +146,7 @@ test("create a box and connect it; bb ona status --json shows the machine", loca
   );
 });
 
-test("bb ona sync lets an idle box go: bb suspends the machine and the box is not stopped", local, async () => {
+test("bb ona sync lets an idle box go: bb suspends the machine and the box is not stopped", async () => {
   // Connected and last active two hours ago, past the default idleDisconnect of 1h.
   await host.bb.storage.kv.set(connectedAtKey(resource.envId), Date.now() - 2 * HOUR);
   threads.push({ id: "t1", status: "idle", updatedAt: Date.now() - 2 * HOUR, runtime: { displayStatus: "idle" } });
@@ -167,7 +166,7 @@ test("bb ona sync lets an idle box go: bb suspends the machine and the box is no
   assert.match((await host.harness.behavior.runCli(["status"])).stdout ?? "", /tunnel:off/);
 });
 
-test("bb ona sync on a box Ona stopped marks the machine suspended and touches nothing in Ona", local, async () => {
+test("bb ona sync on a box Ona stopped marks the machine suspended and touches nothing in Ona", async () => {
   patchBox(resource.envId, { phase: STOPPED });
   // bb, as after the released machine was resumed by a message and then lost the box to Ona's timeout.
   Object.assign(hosts[0]!, {
@@ -186,7 +185,7 @@ test("bb ona sync on a box Ona stopped marks the machine suspended and touches n
   assert.deepEqual(onaCalls(), []);
 });
 
-test("bb ona reconnect refuses a suspended machine (fails if it opens a tunnel or calls Ona)", local, async () => {
+test("bb ona reconnect refuses a suspended machine (fails if it opens a tunnel or calls Ona)", async () => {
   bootstraps.length = 0;
   // Close the tunnel here, not in the earlier test: the provider's suspend does, and a stopped box gets no stop.
   patchBox(resource.envId, { phase: STOPPED });
@@ -210,13 +209,13 @@ test("bb ona reconnect refuses a suspended machine (fails if it opens a tunnel o
   assert.deepEqual(onaCalls(), []);
 });
 
-test("bb ona shell refuses a suspended machine (fails if the shell runs anyway)", local, async () => {
+test("bb ona shell refuses a suspended machine (fails if the shell runs anyway)", async () => {
   const result = await host.harness.behavior.runCli(["shell", resource.envId, "--", "pwd"]);
   assert.equal(result.exitCode, 1);
   assert.match(result.stderr ?? "", /is suspended\. Start it with: bb machine resume /);
 });
 
-test("bb ona reconnect refuses a box Ona shows stopped (fails if it connects without asking Ona)", local, async () => {
+test("bb ona reconnect refuses a box Ona shows stopped (fails if it connects without asking Ona)", async () => {
   bootstraps.length = 0;
   Object.assign(hosts[0]!, { status: "connected", lifecycle: { phase: "active", message: null, suspendedAt: null } });
   patchBox(resource.envId, { phase: STOPPED });
@@ -235,7 +234,7 @@ test("bb ona reconnect refuses a box Ona shows stopped (fails if it connects wit
   assert.deepEqual(onaCalls(), []);
 });
 
-test("bb ona reconnect refuses when Ona cannot be asked (fails if it connects anyway)", local, async () => {
+test("bb ona reconnect refuses when Ona cannot be asked (fails if it connects anyway)", async () => {
   bootstraps.length = 0;
   Object.assign(hosts[0]!, { status: "connected", lifecycle: { phase: "active", message: null, suspendedAt: null } });
   sshCalls();
@@ -251,7 +250,7 @@ test("bb ona reconnect refuses when Ona cannot be asked (fails if it connects an
   assert.deepEqual(bootstraps, []);
 });
 
-test("bb ona reconnect bootstraps the daemon again (fails if it skips the bootstrap or Ona)", local, async () => {
+test("bb ona reconnect bootstraps the daemon again (fails if it skips the bootstrap or Ona)", async () => {
   bootstraps.length = 0;
   Object.assign(hosts[0]!, { status: "connected", lifecycle: { phase: "active", message: null, suspendedAt: null } });
   const asked = listings();
@@ -268,7 +267,7 @@ test("bb ona reconnect bootstraps the daemon again (fails if it skips the bootst
   assert.ok(calls.length > 0 && calls.every((call) => call === `environment get ${resource.envId}`), calls.join("\n"));
 });
 
-test("bb ona rename renames the box in Ona and its bb machine (fails if bb keeps the old name)", local, async () => {
+test("bb ona rename renames the box in Ona and its bb machine (fails if bb keeps the old name)", async () => {
   const result = await host.harness.behavior.runCli(["rename", resource.envId, "new-name"]);
   assert.equal(result.exitCode, 0, result.stderr);
   assert.equal(result.stdout, `Renamed ${resource.envId} -> new-name (bb machine ona:new-name)`);
@@ -278,7 +277,7 @@ test("bb ona rename renames the box in Ona and its bb machine (fails if bb keeps
 });
 
 // Bug: `bb ona sync <name>` looked the name up before refreshing the listing, so a box renamed in Ona was "not found".
-test("bb ona sync finds a box by the name it was given in Ona, not through bb", local, async () => {
+test("bb ona sync finds a box by the name it was given in Ona, not through bb", async () => {
   Object.assign(hosts[0]!, { status: "connected", lifecycle: { phase: "active", message: null, suspendedAt: null } });
   writeFileSync(
     state,
@@ -292,7 +291,7 @@ test("bb ona sync finds a box by the name it was given in Ona, not through bb", 
 });
 
 // Bug: `bb ona ssh --thread` listed the machines twice: once to find the box, once for the other devboxes.
-test("bb ona ssh <box> --thread lists the machines once", local, async () => {
+test("bb ona ssh <box> --thread lists the machines once", async () => {
   const lists = host.harness.inspection.sdk.callsTo("hosts.list").length;
   const result = await host.harness.behavior.runCli(["ssh", resource.envId, "--thread", "thread-1"]);
   assert.equal(result.exitCode, 0, result.stderr);
@@ -300,7 +299,7 @@ test("bb ona ssh <box> --thread lists the machines once", local, async () => {
   assert.equal(host.harness.inspection.sdk.callsTo("hosts.list").length - lists, 1);
 });
 
-test("thread.deleted drops the thread's stored cost", local, async () => {
+test("thread.deleted drops the thread's stored cost", async () => {
   await host.bb.storage.kv.set("cost2:thread-1", { cost: null, seq: "1", checkedAt: Date.now(), runs: 1 });
   await host.bb.storage.kv.set("cost:thread-1", { cost: null, seq: 1, checkedAt: Date.now() });
   const { errors } = await host.harness.behavior.emitThreadEvent("thread.deleted", {
@@ -311,161 +310,131 @@ test("thread.deleted drops the thread's stored cost", local, async () => {
   assert.equal((await host.bb.storage.kv.get("cost:thread-1")) ?? null, null);
 });
 
-test(
-  "devbox_command status for one devbox's host id lists only that devbox (fails if the id is dropped or swapped)",
-  local,
-  async () => {
-    await addDevbox("key-2", "host-2", "Data Tools");
-    const reply = (await host.harness.behavior.callRpc("devbox_command", { command: "status", hostId: "host-2" })) as {
-      exitCode: number;
-      stdout?: string;
-      stderr?: string;
-    };
-    const named = (id: string) => hosts.find((h) => h.id === id)!.name;
-    assert.equal(reply.exitCode, 0, reply.stderr);
-    assert.ok(reply.stdout?.includes(named("host-2")), reply.stdout);
-    assert.ok(!reply.stdout?.includes(named("host-1")), `host-1 is in host-2's status:\n${reply.stdout}`);
-  },
-);
+test("devbox_command status for one devbox's host id lists only that devbox (fails if the id is dropped or swapped)", async () => {
+  await addDevbox("key-2", "host-2", "Data Tools");
+  const reply = (await host.harness.behavior.callRpc("devbox_command", { command: "status", hostId: "host-2" })) as {
+    exitCode: number;
+    stdout?: string;
+    stderr?: string;
+  };
+  const named = (id: string) => hosts.find((h) => h.id === id)!.name;
+  assert.equal(reply.exitCode, 0, reply.stderr);
+  assert.ok(reply.stdout?.includes(named("host-2")), reply.stdout);
+  assert.ok(!reply.stdout?.includes(named("host-1")), `host-1 is in host-2's status:\n${reply.stdout}`);
+});
 
-test(
-  "Sync all from the settings section syncs a devbox given no host id (fails if the no-id branch runs another command)",
-  local,
-  async () => {
-    // Ona has stopped host-2 while bb still shows it active: the setup the sync case above gives host-1.
-    patchBox(extraBoxes["host-2"]!.envId, { phase: STOPPED });
-    const boxTwo = hosts.find((h) => h.id === "host-2")!;
-    Object.assign(boxTwo, {
-      status: "disconnected",
-      lifecycle: { phase: "active", message: null, suspendedAt: null },
-    });
-    const reply = (await host.harness.behavior.callRpc("devbox_command", { command: "sync" })) as {
-      exitCode: number;
-      stderr?: string;
-    };
-    assert.equal(reply.exitCode, 0, reply.stderr);
-    const suspended = suspends().map(([target]) => (target as { hostId: string }).hostId);
-    assert.ok(suspended.includes("host-2"), `suspended: ${suspended.join(", ")}`);
-  },
-);
+test("Sync all from the settings section syncs a devbox given no host id (fails if the no-id branch runs another command)", async () => {
+  // Ona has stopped host-2 while bb still shows it active: the setup the sync case above gives host-1.
+  patchBox(extraBoxes["host-2"]!.envId, { phase: STOPPED });
+  const boxTwo = hosts.find((h) => h.id === "host-2")!;
+  Object.assign(boxTwo, {
+    status: "disconnected",
+    lifecycle: { phase: "active", message: null, suspendedAt: null },
+  });
+  const reply = (await host.harness.behavior.callRpc("devbox_command", { command: "sync" })) as {
+    exitCode: number;
+    stderr?: string;
+  };
+  assert.equal(reply.exitCode, 0, reply.stderr);
+  const suspended = suspends().map(([target]) => (target as { hostId: string }).hostId);
+  assert.ok(suspended.includes("host-2"), `suspended: ${suspended.join(", ")}`);
+});
 
-test(
-  "a resume from the settings button keeps running after its caller stops waiting (fails if the command takes the page's signal)",
-  local,
-  async () => {
-    const envId = setUpHostTwoResume();
-    const caller = new AbortController();
-    const settled = host.harness.behavior
-      .callRpc("devbox_command", { command: "resume", hostId: "host-2" }, { signal: caller.signal })
-      .then(
-        () => undefined,
-        () => undefined,
-      );
-    await waitForLog(`environment get ${envId}`);
-    // After its first ask the wait asks again at once, then every 5 s: let those asks land before the abort.
-    await sleep(1_000);
-    onaCalls();
-    caller.abort();
-    await sleep(6_000); // longer than the 5 s poll interval
-    const asks = onaCalls().filter((call) => call === `environment get ${envId}`).length;
-    // The box comes up, which ends the wait, so the resume finishes before the next case starts.
-    patchBox(envId, { phase: RUNNING });
-    await settled;
-    assert.ok(asks > 0, `Ona was asked ${asks} time(s) after the caller stopped waiting: the resume was cut short`);
-  },
-);
+test("a resume from the settings button keeps running after its caller stops waiting (fails if the command takes the page's signal)", async () => {
+  const envId = setUpHostTwoResume();
+  const caller = new AbortController();
+  const settled = host.harness.behavior
+    .callRpc("devbox_command", { command: "resume", hostId: "host-2" }, { signal: caller.signal })
+    .then(
+      () => undefined,
+      () => undefined,
+    );
+  await waitForLog(`environment get ${envId}`);
+  // After its first ask the wait asks again at once, then every 5 s: let those asks land before the abort.
+  await sleep(1_000);
+  onaCalls();
+  caller.abort();
+  await sleep(6_000); // longer than the 5 s poll interval
+  const asks = onaCalls().filter((call) => call === `environment get ${envId}`).length;
+  // The box comes up, which ends the wait, so the resume finishes before the next case starts.
+  patchBox(envId, { phase: RUNNING });
+  await settled;
+  assert.ok(asks > 0, `Ona was asked ${asks} time(s) after the caller stopped waiting: the resume was cut short`);
+});
 
-test(
-  "devbox_command rename renames that devbox in Ona and its bb machine (fails if the name is dropped or the rename is refused)",
-  local,
-  async () => {
-    const envId = extraBoxes["host-2"]!.envId;
-    onaCalls();
-    const reply = (await host.harness.behavior.callRpc("devbox_command", {
-      command: "rename",
-      hostId: "host-2",
-      arg: "renamed-box",
-    })) as { exitCode: number; stdout?: string; stderr?: string };
-    assert.equal(reply.exitCode, 0, reply.stderr);
-    assert.equal(reply.stdout, "Renamed host-2 -> renamed-box (bb machine ona:renamed-box)");
-    assert.ok(onaCalls().includes(`environment update ${envId} --name renamed-box`));
-    assert.equal(envs().find((e) => e.id === envId)!.metadata.name, "renamed-box");
-    assert.deepEqual(host.harness.inspection.sdk.callsTo("hosts.update").at(-1), [
-      { hostId: "host-2", name: "ona:renamed-box" },
-    ]);
-  },
-);
+test("devbox_command rename renames that devbox in Ona and its bb machine (fails if the name is dropped or the rename is refused)", async () => {
+  const envId = extraBoxes["host-2"]!.envId;
+  onaCalls();
+  const reply = (await host.harness.behavior.callRpc("devbox_command", {
+    command: "rename",
+    hostId: "host-2",
+    arg: "renamed-box",
+  })) as { exitCode: number; stdout?: string; stderr?: string };
+  assert.equal(reply.exitCode, 0, reply.stderr);
+  assert.equal(reply.stdout, "Renamed host-2 -> renamed-box (bb machine ona:renamed-box)");
+  assert.ok(onaCalls().includes(`environment update ${envId} --name renamed-box`));
+  assert.equal(envs().find((e) => e.id === envId)!.metadata.name, "renamed-box");
+  assert.deepEqual(host.harness.inspection.sdk.callsTo("hosts.update").at(-1), [
+    { hostId: "host-2", name: "ona:renamed-box" },
+  ]);
+});
 
-test(
-  "devbox_command rename with no name picks a random name and renames the box to it (fails if the name is blank, the old name stays or no update is sent)",
-  local,
-  async () => {
-    const envId = extraBoxes["host-2"]!.envId;
-    onaCalls();
-    const reply = (await host.harness.behavior.callRpc("devbox_command", {
-      command: "rename",
-      hostId: "host-2",
-    })) as { exitCode: number; stdout?: string; stderr?: string };
-    assert.equal(reply.exitCode, 0, reply.stderr);
-    const name = /^Renamed host-2 -> (\S+) \(bb machine ona:\1\)$/.exec(reply.stdout ?? "")?.[1];
-    // A friendly name: `adjective-noun-hex4`, where the noun list has one hyphenated word ("yo-yo").
-    assert.match(name ?? "", /^[a-z-]+-[0-9a-f]{4}$/, reply.stdout);
-    assert.ok(onaCalls().includes(`environment update ${envId} --name ${name}`));
-  },
-);
+test("devbox_command rename with no name picks a random name and renames the box to it (fails if the name is blank, the old name stays or no update is sent)", async () => {
+  const envId = extraBoxes["host-2"]!.envId;
+  onaCalls();
+  const reply = (await host.harness.behavior.callRpc("devbox_command", {
+    command: "rename",
+    hostId: "host-2",
+  })) as { exitCode: number; stdout?: string; stderr?: string };
+  assert.equal(reply.exitCode, 0, reply.stderr);
+  const name = /^Renamed host-2 -> (\S+) \(bb machine ona:\1\)$/.exec(reply.stdout ?? "")?.[1];
+  // A friendly name: `adjective-noun-hex4`, where the noun list has one hyphenated word ("yo-yo").
+  assert.match(name ?? "", /^[a-z-]+-[0-9a-f]{4}$/, reply.stdout);
+  assert.ok(onaCalls().includes(`environment update ${envId} --name ${name}`));
+});
 
 // Bug: a ref took the first row that matched it, so a box whose env name was another box's host id took that box's commands.
-test(
-  "bb ona host and ssh --thread with a host id pick that box, not an earlier box named after it (fails if the first name match wins)",
-  local,
-  async () => {
-    const named = sshHost(extraBoxes["host-2"]!.envId);
-    const renamed = await host.harness.behavior.runCli(["rename", resource.envId, "host-2"]);
-    assert.equal(renamed.exitCode, 0, renamed.stderr);
-    try {
-      const result = await host.harness.behavior.runCli(["host", "host-2"]);
-      assert.equal(result.exitCode, 0, result.stderr);
-      assert.equal(result.stdout, named);
-      // The thread runs on host-1 (the fake environment), so a terminal to host-2 is refused by host-2's name;
-      // first-match would pick host-1 and open a local shell.
-      const terminal = await host.harness.behavior.runCli(["ssh", "host-2", "--thread", "thread-1"]);
-      assert.equal(terminal.exitCode, 1, terminal.stdout);
-      assert.match(
-        terminal.stderr ?? "",
-        new RegExp(`can't ssh to ${envs().find((e) => e.id === extraBoxes["host-2"]!.envId)!.metadata.name}\\.`),
-      );
-    } finally {
-      await host.harness.behavior.runCli(["rename", resource.envId, "new-name"]);
-    }
-  },
-);
+test("bb ona host and ssh --thread with a host id pick that box, not an earlier box named after it (fails if the first name match wins)", async () => {
+  const named = sshHost(extraBoxes["host-2"]!.envId);
+  const renamed = await host.harness.behavior.runCli(["rename", resource.envId, "host-2"]);
+  assert.equal(renamed.exitCode, 0, renamed.stderr);
+  try {
+    const result = await host.harness.behavior.runCli(["host", "host-2"]);
+    assert.equal(result.exitCode, 0, result.stderr);
+    assert.equal(result.stdout, named);
+    // The thread runs on host-1 (the fake environment), so a terminal to host-2 is refused by host-2's name;
+    // first-match would pick host-1 and open a local shell.
+    const terminal = await host.harness.behavior.runCli(["ssh", "host-2", "--thread", "thread-1"]);
+    assert.equal(terminal.exitCode, 1, terminal.stdout);
+    assert.match(
+      terminal.stderr ?? "",
+      new RegExp(`can't ssh to ${envs().find((e) => e.id === extraBoxes["host-2"]!.envId)!.metadata.name}\\.`),
+    );
+  } finally {
+    await host.harness.behavior.runCli(["rename", resource.envId, "new-name"]);
+  }
+});
 
 // Last in the file: it disposes the host, and the after hook's close() disposes it again (dispose is idempotent).
-test(
-  "disposing the plugin stops a settings-button resume polling Ona and ends every tunnel (fails if the signal is dropped or the tunnels are not stopped)",
-  local,
-  async (t) => {
-    // Ends the tunnels a failing check leaves running, so they do not outlive the test.
-    t.after(() => {
-      for (const pid of tunnelPids()) {
-        if (alive(pid)) process.kill(pid, "SIGKILL");
-      }
-    });
-    const envId = setUpHostTwoResume();
-    // The reply is not read: the resume ends with the plugin.
-    void host.harness.behavior
-      .callRpc("devbox_command", { command: "resume", hostId: "host-2" })
-      .catch(() => undefined);
-    await waitForLog(`environment get ${envId}`);
-    // After its first ask the wait asks again at once, then every 5 s: let those asks land before the dispose.
-    await sleep(1_000);
-    onaCalls();
-    // An earlier case's tunnel process must still be alive, or the tunnel check below checks nothing.
-    assert.ok(tunnelPids().some(alive), "no tunnel process was alive when the plugin was disposed");
-    await host.harness.lifecycle.dispose();
-    await sleep(6_000); // longer than the 5 s poll interval
-    const asks = onaCalls().filter((call) => call === `environment get ${envId}`).length;
-    assert.equal(asks, 0, `Ona was asked ${asks} time(s) after the plugin was disposed`);
-    assert.deepEqual(tunnelPids().filter(alive), [], "tunnels still running after the plugin was disposed");
-  },
-);
+test("disposing the plugin stops a settings-button resume polling Ona and ends every tunnel (fails if the signal is dropped or the tunnels are not stopped)", async (t) => {
+  // Ends the tunnels a failing check leaves running, so they do not outlive the test.
+  t.after(() => {
+    for (const pid of tunnelPids()) {
+      if (alive(pid)) process.kill(pid, "SIGKILL");
+    }
+  });
+  const envId = setUpHostTwoResume();
+  // The reply is not read: the resume ends with the plugin.
+  void host.harness.behavior.callRpc("devbox_command", { command: "resume", hostId: "host-2" }).catch(() => undefined);
+  await waitForLog(`environment get ${envId}`);
+  // After its first ask the wait asks again at once, then every 5 s: let those asks land before the dispose.
+  await sleep(1_000);
+  onaCalls();
+  // An earlier case's tunnel process must still be alive, or the tunnel check below checks nothing.
+  assert.ok(tunnelPids().some(alive), "no tunnel process was alive when the plugin was disposed");
+  await host.harness.lifecycle.dispose();
+  await sleep(6_000); // longer than the 5 s poll interval
+  const asks = onaCalls().filter((call) => call === `environment get ${envId}`).length;
+  assert.equal(asks, 0, `Ona was asked ${asks} time(s) after the plugin was disposed`);
+  assert.deepEqual(tunnelPids().filter(alive), [], "tunnels still running after the plugin was disposed");
+});

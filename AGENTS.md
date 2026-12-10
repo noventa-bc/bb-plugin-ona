@@ -37,7 +37,6 @@ Roadmap items are delivered through the orchestrated flow in `FACTORY.md`.
 - CI also runs the Semgrep rules in `.semgrep/rules.yml` (fixtures in `.semgrep/rules.ts`). Locally, install it with `brew install semgrep` only when the owner confirms, then run `semgrep --test --metrics=off .semgrep/` and `semgrep scan --config .semgrep/rules.yml --error --metrics=off app.tsx server.ts src`.
 - Each test times out after 60 s (`--test-timeout` in `package.json`), so a hang shows up as a named failure.
 - Run one test file with `node --test --experimental-strip-types test/reconcile.test.ts`.
-- Inside the agent sandbox, tests that need local ports or other processes skip themselves. CI runs them.
 - Live reload of the plugin is owner-only. Do not run it.
 
 ## Live systems
