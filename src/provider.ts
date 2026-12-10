@@ -376,8 +376,9 @@ export function registerOnaProvider(bb: BbPluginApi, deps: ProviderDeps) {
       }
       return { resource };
     },
-    // bb's own resume: on Resume in bb, on bb's restart recovery and on a waiting thread's resume. It gives up after
-    // CAP_MINUTES, since bb puts no deadline on it.
+    // bb's own resume: on Resume in bb, on bb's restart recovery, on a waiting thread's resume and before bb removes a
+    // suspended machine that still has a workspace it created. It gives up after CAP_MINUTES, since bb puts no deadline
+    // on it.
     resume: timed(bb, "resume", async ({ resource, hostId, checkpoint, report: progress, signal: outer }, trace) => {
       const owned = resourceSchema.parse(resource);
       const since = tunnels.mark();

@@ -55,7 +55,7 @@ box, so safety rule 1 does not gate it (checked 2026-11-06 in Ona's help: `updat
 
 **Safety rules.** Every automatic action keeps these:
 
-1. **Never wake a box, except the starts you ask for and bb's restart recovery.**
+1. **Never wake a box, except the starts you ask for, bb's restart recovery and bb's resume before a removal.**
    _Why: an accidental start costs money and keeps the box up._
 
    The starts allowed; each starts the box only when Ona says it is stopped or stopping (a starting box is waited
@@ -63,11 +63,13 @@ box, so safety rule 1 does not gate it (checked 2026-11-06 in Ona's help: `updat
    - a waiting thread on an active machine whose box Ona stopped (the table's row for a refused suspend, when bb's
      resume would do nothing)
    - `bb ona resume`
-   - bb's own resume (yours, a message or thread waiting on the machine, or its recovery after a bb restart,
-     decision 0002), which reaches the provider's resume
+   - bb's own resume (yours, a message or thread waiting on the machine, its recovery after a bb restart, or the
+     resume it makes before it removes a suspended machine that still has a workspace bb created on it, decision
+     0002), which reaches the provider's resume
 
-   Create, resume, the wake for a waiting thread and `bb ona resume` start the box you asked for, and bb's recovery
-   after a restart starts one you did not (decision 0002) (`ona environment create` for a new box, else
+   Create, resume, the wake for a waiting thread and `bb ona resume` start the box you asked for; bb's recovery
+   after a restart, and `bb machine remove` on a suspended machine that still has a workspace bb created on it,
+   start one you did not ask to start (decision 0002) (`ona environment create` for a new box, else
    `ona environment start` when Ona shows it stopped or stopping, a starting box being waited for; any other phase is
    refused), then connect.
 
@@ -131,7 +133,7 @@ box, so safety rule 1 does not gate it (checked 2026-11-06 in Ona's help: `updat
    **The 30-minute cap.** A wake (`provider.wake`: a waiting thread on an active machine, and
    `bb ona resume`), a daemon restart (`reconnect`: the heal, and
    `bb ona reconnect`) and bb's own resume (the provider's `resume`: Resume in
-   bb, bb's recovery after a restart, and a waiting thread's resume) give up
+   bb, bb's recovery after a restart, a waiting thread's resume, and bb's resume before a removal) give up
    after 30 minutes (`CAP_MINUTES` in `src/provider.ts`), above the 25 minutes
    the stop and start waits share. The cap aborts the signal the call passes down, so it can end an
    inner wait (the tunnel wait or bb's installer wait) before that wait's own
