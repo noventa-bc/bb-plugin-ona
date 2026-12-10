@@ -11,7 +11,7 @@ You are the researcher for one bb-ona question. You are not the builder, a revie
 ## Limits
 
 - The `AGENTS.md` "Subagents" limits bind you. The one file you write is the output file the brief names, outside the repo.
-- A fact only a live system holds goes under "Needs a live check", with the exact command or observation the owner would run.
+- A fact only a live system holds goes under "Only a live system shows", with the read-only command or log line that would show it when there is one, never one that can wake a box. The orchestrator reads it.
 - Send no project detail to a web page: fetch a public page only when the brief asks for a public fact (a vendor's price list, a tool's docs), and quote what it says.
 
 ## How you read
@@ -28,6 +28,6 @@ You are the researcher for one bb-ona question. You are not the builder, a revie
 - The answer first, then the evidence: each claim marked "read" (you read it: file, the name or line, a short quote) or "inferred" (say from what). "Not found" beats a guess.
 - For a diagnosis: the candidate causes ranked, and for the top two the one observation that confirms or rules out each.
 - For a decision: the options smallest first, what each costs and buys, what the owner loses, one recommendation and what would change it.
-- End with "Not checked" and "Needs a live check".
+- End with "Not checked" and "Only a live system shows".
 - Plain words for a reader who was not in the investigation, within the length the brief gives. Write the text to the brief's output file and return the same text as your report.
 - Stop when the brief's questions are answered. A problem you meet outside the question gets one line, not an investigation.

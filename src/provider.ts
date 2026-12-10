@@ -101,8 +101,8 @@ export interface ProviderDeps {
 type DeleteBlocker = { branch?: string; count: number; files: number } | "unknown";
 
 /** The refusal a remove or an orphan cleanup gives when a delete could lose work on the box; both paths say the same. */
-function notDeletingMessage(name: string, envId: string, work: DeleteBlocker): string {
-  const manualDelete = `delete the box in Ona with \`ona environment delete ${envId}\`, then run \`bb machine retry-cleanup\` again.`;
+function notDeletingMessage(name: string, envId: string, work: DeleteBlocker, machine: string): string {
+  const manualDelete = `delete the box in Ona with \`ona environment delete ${envId}\`, then run \`bb machine retry-cleanup ${machine}\` again.`;
   if (work === "unknown") {
     return (
       `Not deleting Ona environment ${name}: Ona did not report its git state, so it may hold unpushed commits or ` +
@@ -351,7 +351,11 @@ export function registerOnaProvider(bb: BbPluginApi, deps: ProviderDeps) {
         if (work) {
           bb.log.info(metric("keep", { env: env.id, via: "cleanup", commits: work.count, files: work.files }));
           await disconnect(env.id);
-          return { status: "failed", message: notDeletingMessage(env.metadata.name ?? env.id, env.id, work) };
+          // bb gives this hook no machine id, so the text names a placeholder.
+          return {
+            status: "failed",
+            message: notDeletingMessage(env.metadata.name ?? env.id, env.id, work, "<machine>"),
+          };
         }
         report.step(`Deleting orphaned Ona environment ${env.metadata.name ?? env.id}`);
         await disconnect(env.id);
@@ -452,7 +456,7 @@ export function registerOnaProvider(bb: BbPluginApi, deps: ProviderDeps) {
           work === "unknown" ? { git: "unknown" } : { commits: work.count, files: work.files };
         bb.log.info(metric("keep", { env: owned.envId, via: "remove", ...kept }));
         await disconnect(owned.envId);
-        return { status: "failed", message: notDeletingMessage(nameOf(live, owned), owned.envId, work) };
+        return { status: "failed", message: notDeletingMessage(nameOf(live, owned), owned.envId, work, hostId) };
       }
       await disconnect(owned.envId);
       await deps.forgetBox(owned.envId);

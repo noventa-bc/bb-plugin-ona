@@ -127,11 +127,12 @@ const orphan = (status: NonNullable<ReturnType<typeof box>["status"]>) => ({
 
 const deletes = (calls: string[]) => calls.filter((call) => call.startsWith("delete"));
 
+// Bug: the message named `bb machine retry-cleanup` with no machine, a command that fails as written.
 const manualDelete = (envId: string) =>
   new RegExp(
     "Ona did not report its git state, so it may hold unpushed commits or uncommitted files\\. Commit and push, " +
       `or discard, them, and delete the box in Ona with \`ona environment delete ${envId}\`, then run ` +
-      "`bb machine retry-cleanup` again\\.",
+      "`bb machine retry-cleanup host-1` again\\.",
   );
 
 test("a remove of a bb-created box with no git block is refused, deletes nothing and keeps its keys (fails if a box whose work Ona didn't report is deleted)", async () => {

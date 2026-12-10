@@ -48,7 +48,7 @@ Roadmap items are delivered through the orchestrated flow in `FACTORY.md`.
 - Never run `ona` actions, `ssh` to devboxes, or `bb machine` or `bb plugin` changes.
 - Never commit to `main` or push, except as `FACTORY.md` "Permissions" allows the orchestrator.
 - Commit messages and PR titles are Conventional Commits, `type(scope): subject` (`scripts/conventional.sh` has the rule; `.githooks/commit-msg` and `.githooks/pre-commit` run the checks, and those files say which; `check.yml` checks the PR). `feat` bumps the minor version, `fix` and `perf` the patch, `!` the major: that PR bumps `package.json` (`scripts/bump.sh "<title>"` does it). Other types, and any Markdown-only change, need no bump. A push to `main` tags and releases the version with notes generated from the merged PR titles.
-- Read-only `bb ona status` is fine, but only when the owner is present.
+- Read-only `bb ona status` and `bb plugin logs ona` are fine, but only when the owner is present.
 
 ## Subagents
 
@@ -90,7 +90,7 @@ Change these together, in the same edit.
 - Fix a bug with a failing test first, where a test is possible. A `// Bug:` line names only a bug that was on `main`, not a design tried and dropped inside the PR (git history has it).
 - When you find a bug, a source of noise or anything that can damage the repo, add the guard that stops it recurring in the same change: a test, a lint rule, a CI step, a `.gitignore` line or a written rule here. A finding already on `main` that the branch does not make reachable or worse takes its guard in its roadmap item (`docs/review-standards.md`). Say in the handoff which guard you added.
 - A change to what a sync pass does gets a scenario in a `test/sync-*.test.ts` file (fake bb calls and Ona listing from `test/sync-fakes.ts`): one that `scripts/lines.sh` does not list, or a new `test/sync-<topic>.test.ts` when it lists them all.
-- For `server.ts` code without tests, list owner check steps in the handoff instead.
+- The owner runs no live checks: they use the plugin and report what misbehaves. Name behaviour no test runs (`server.ts` code, a real box) in the handoff under "What no test covers".
 - Put logic in `src/` as pure functions with tests.
 - Every SSH or `ona` call must name the safety rule that covers it, in `docs/sync.md`.
 - Keep changes small. Do not refactor unrelated code.
@@ -137,7 +137,7 @@ Write `.agent/HANDOFF.md` when a task ends. The file is git-ignored. Use these s
 - Needs owner review (big changes planned but not built)
 - `npm run check` output
 - Review findings, and what was done about each
-- Owner live-test steps
+- What no test covers
 - Open questions
 - Weaknesses for the roadmap (private)
 - Process feedback
