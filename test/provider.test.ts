@@ -360,14 +360,6 @@ test("an orphan cleanup keeps a created box with uncommitted files and no unpush
   );
 });
 
-// A relative legacy dataDir is kept: the scripts resolve it against $HOME on the box.
-test("a relative legacy dataDir is kept and a trailing slash is stripped", () => {
-  const resource = { envId: "env-1", envName: "box", adopted: true, key: "key-1" };
-  assert.equal(resourceSchema.parse({ ...resource, dataDir: "data" }).dataDir, "data");
-  assert.equal(resourceSchema.parse({ ...resource, dataDir: "data/" }).dataDir, "data");
-  assert.equal(resourceSchema.parse({ ...resource, dataDir: "/srv/bb/" }).dataDir, "/srv/bb");
-});
-
 test("a remove clears a no-stop flag a suspend left, so the box's next suspend stops it (fails if remove leaves the flag)", async () => {
   const { provider, releasing } = register({ found: box("STOPPED") });
   releasing.add("host-1");
@@ -488,14 +480,16 @@ test("the daemon probe answers unknown for an exit other than 0 or 1 and for a f
   }
 });
 
-test("the daemon probe gets /workspaces/.bb-machines and the box's stored legacy data folder, or an empty one (fails if the probe's arguments change)", async () => {
+// Records written by plugin 0.1.0 carry a dataDir key; they still parse.
+test("a stored resource with an unknown key parses without it", () => {
+  const resource = { envId: "env-1", envName: "box", adopted: true, key: "key-1" };
+  assert.deepEqual(resourceSchema.parse({ ...resource, dataDir: "/srv/bb" }), resource);
+});
+
+test("the daemon probe gets /workspaces/.bb-machines as its only argument (fails if the probe's arguments change)", async () => {
   const { daemonAlive, probes } = register({ found: box("RUNNING") });
-  await daemonAlive({ ...adoptedResource, dataDir: "/data/bb" }, new AbortController().signal);
   await daemonAlive(adoptedResource, new AbortController().signal);
-  assert.deepEqual(probes, [
-    ["/workspaces/.bb-machines", "/data/bb"],
-    ["/workspaces/.bb-machines", ""],
-  ]);
+  assert.deepEqual(probes, [["/workspaces/.bb-machines"]]);
 });
 
 const devboxRow = {

@@ -20,7 +20,7 @@ async function probeMachinesHome(t: TestContext, linked: boolean): Promise<numbe
   if (linked) symlinkSync(root, join(home, ".bb-machines"));
   await standIn(t, `${realpathSync(root)}/server-a/npm/bin/bb-app`);
   const env = { ...process.env, HOME: home };
-  return spawnSync("bash", ["-c", DAEMON_PROBE, "probe", "", ""], { env }).status;
+  return spawnSync("bash", ["-c", DAEMON_PROBE, "probe", ""], { env }).status;
 }
 
 // On a box whose ~/.bb-machines is a link, bb starts the daemon from the resolved folder.
@@ -29,57 +29,14 @@ test("a daemon run from ~/.bb-machines, a plain folder or a link's target, is fo
   assert.equal(await probeMachinesHome(t, false), 0, "plain");
 });
 
-// A legacy data folder given through a symlink is matched through its resolved folder.
-test("a symlinked legacy data folder finds a daemon run from its resolved folder", async (t) => {
-  const home = mkdtempSync(join(tmpdir(), "bb-ona-probe-"));
-  t.after(() => rmSync(home, { recursive: true, force: true }));
-  const data = join(home, "real", "data");
-  mkdirSync(data, { recursive: true });
-  symlinkSync(join(home, "real"), join(home, "link"));
-  await standIn(t, `${realpathSync(data)}/npm/bin/bb-app`);
-  const env = { ...process.env, HOME: home };
-  assert.equal(spawnSync("bash", ["-c", DAEMON_PROBE, "probe", "", join(home, "link", "data")], { env }).status, 0);
-});
-
 // Folder paths reach awk through the environment, so a backslash in one is matched as written.
-test("a legacy folder whose path has a backslash still finds its daemon", async (t) => {
+test("a machine folder whose path has a backslash still finds its daemon", async (t) => {
   const home = mkdtempSync(join(tmpdir(), "bb-ona-probe-"));
   t.after(() => rmSync(home, { recursive: true, force: true }));
-  const data = join(home, "back\\tdata");
-  mkdirSync(data, { recursive: true });
-  await standIn(t, `${realpathSync(data)}/npm/bin/bb-app`);
+  const disk = join(home, "back\\tdisk");
+  mkdirSync(join(disk, "server-a"), { recursive: true });
+  symlinkSync(disk, join(home, ".bb-machines"));
+  await standIn(t, `${realpathSync(disk)}/server-a/npm/bin/bb-app`);
   const env = { ...process.env, HOME: home };
-  assert.equal(spawnSync("bash", ["-c", DAEMON_PROBE, "probe", "", data], { env }).status, 0);
-});
-
-/**
- * A home whose legacy folder "legacy" holds a stand-in daemon run from it, and a
- * working folder that is not the home. Returns the environment and working folder
- * to run the probe with.
- */
-async function legacyDaemon(t: TestContext): Promise<{ env: NodeJS.ProcessEnv; cwd: string }> {
-  const home = mkdtempSync(join(tmpdir(), "bb-ona-probe-"));
-  t.after(() => rmSync(home, { recursive: true, force: true }));
-  const legacy = join(home, "legacy");
-  mkdirSync(join(legacy, "npm", "bin"), { recursive: true });
-  await standIn(t, `${realpathSync(legacy)}/npm/bin/bb-app`);
-  const cwd = join(home, "elsewhere");
-  mkdirSync(cwd);
-  return { env: { ...process.env, HOME: home }, cwd };
-}
-
-// A relative legacy dataDir is resolved against $HOME, the SSH shell's folder, not against the working folder.
-test("a daemon probe resolves a relative legacy folder against HOME, from any working folder", async (t) => {
-  const { env, cwd } = await legacyDaemon(t);
-  assert.equal(spawnSync("bash", ["-c", DAEMON_PROBE, "probe", "", "./legacy"], { env, cwd }).status, 0);
-});
-
-// A daemon started from HOME names the relative legacy folder as given, so the probe matches that text too.
-test("a daemon named as ./legacy/npm/bin/bb-app is found from HOME", async (t) => {
-  const home = mkdtempSync(join(tmpdir(), "bb-ona-probe-"));
-  t.after(() => rmSync(home, { recursive: true, force: true }));
-  mkdirSync(join(home, "legacy", "npm", "bin"), { recursive: true });
-  await standIn(t, "./legacy/npm/bin/bb-app");
-  const env = { ...process.env, HOME: home };
-  assert.equal(spawnSync("bash", ["-c", DAEMON_PROBE, "probe", "", "./legacy"], { env, cwd: home }).status, 0);
+  assert.equal(spawnSync("bash", ["-c", DAEMON_PROBE, "probe", ""], { env }).status, 0);
 });

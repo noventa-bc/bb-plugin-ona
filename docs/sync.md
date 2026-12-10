@@ -163,11 +163,9 @@ box, so safety rule 1 does not gate it (checked 2026-11-06 in Ona's help: `updat
 3. **Restart a daemon only when the check finds none.** _Why: a restart kills running agent turns._
 
    **The check.**
-   - It looks for a process whose command line names a folder under `~/.bb-machines`, under
-     `/workspaces/.bb-machines` (where boxes connected by plugin versions up to 0.23 can run their daemon) or under the
-     box's legacy data folder.
-   - Each folder is matched as given and resolved through symlinks. The legacy folder, when relative, is also matched
-     resolved against `$HOME`.
+   - It looks for a process whose command line names a folder under `~/.bb-machines`, or under
+     `/workspaces/.bb-machines` (where boxes connected by plugin versions up to 0.23 can run their daemon).
+   - Each folder is matched as given and resolved through symlinks.
    - A process listing that can't be trusted, a folder path with a newline in it, a failed SSH connection or a timeout
      counts as unknown, and nothing is restarted.
 

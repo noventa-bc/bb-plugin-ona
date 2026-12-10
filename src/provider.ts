@@ -37,15 +37,6 @@ export const resourceSchema = z.object({
   adopted: z.boolean(),
   /** Creation key, reused for bootstrap recovery on resume. Not a secret. */
   key: z.string(),
-  /**
-   * Legacy BB_DATA_DIR from 0.1.0 enrollments; new machines use ~/.bb-machines.
-   * Trailing slashes are dropped: `mv` can't move "dir/" to "dir/.old-…".
-   * A relative path is resolved against `$HOME` on the box.
-   */
-  dataDir: z
-    .string()
-    .transform((dir) => dir.replace(/\/+$/, ""))
-    .optional(),
 });
 export type OnaResource = z.infer<typeof resourceSchema>;
 
@@ -111,20 +102,17 @@ export interface ProviderDeps {
  * command line names the data folder of machine "$1" (bb's daemon among them)
  * and moves the folder aside, never deleting it. bb's installer refuses a folder
  * that names another machine, so a folder left in place blocks adopting the box
- * again. "$2" is the legacy `dataDir`, which bb's installer used as the data
- * folder itself. Exits 2 for an empty machine id, 3 when no folder names the
+ * again. Exits 2 for an empty machine id, 3 when no folder names the
  * machine, 4 when the processes couldn't be listed, didn't stop, or the folder
  * path has a newline (the folder stays), 5 when the folder is or holds the home
  * folder or the home folder can't be resolved (nothing is stopped or moved), and
  * 1 when the folder can't be entered or moved.
  */
 export const MOVE_MACHINE_ASIDE = [
-  'host="$1"; legacy="$2"',
-  // A relative legacy dataDir is resolved against $HOME.
-  `case $legacy in /*|'') ;; *) legacy="$HOME/$legacy" ;; esac`,
+  'host="$1"',
   // An empty id would match a folder whose host-id file is empty.
   '[ -n "$host" ] || exit 2',
-  'for id in "$HOME"/.bb-machines/*/host-id ${legacy:+"$legacy/host-id"}; do',
+  'for id in "$HOME"/.bb-machines/*/host-id; do',
   '  [ -f "$id" ] && [ "$(cat "$id")" = "$host" ] || continue',
   '  data="${id%/host-id}"',
   // bb retries a remove whose later teardown step failed; the folder it moved still names the machine.
@@ -165,10 +153,9 @@ export const MOVE_MACHINE_ASIDE = [
  * Remote script for rule 3: exit 0 if a process's command line names a path
  * under ~/.bb-machines (as given and resolved through symlinks: on some boxes
  * it is a link to a folder elsewhere), under $1 (as given and resolved; boxes
- * connected by plugin versions up to 0.23 can run their daemon from it), or
- * under $2, the legacy data folder (as given and resolved through symlinks; a
- * relative $2 is resolved against $HOME first); 1 if none does; and 2 if the
- * process listing fails or can't be trusted, or a folder path has a newline.
+ * connected by plugin versions up to 0.23 can run their daemon from it); 1 if
+ * none does; and 2 if the process listing fails or can't be trusted, or a
+ * folder path has a newline.
  * The caller treats any other exit, an SSH failure and a timeout as unknown, and
  * restarts nothing.
  */
@@ -177,10 +164,8 @@ export const DAEMON_PROBE = [
   // A ps that exits non-zero, even after printing part of its list, is unknown.
   "out=$(ps -e -o pid= -o ppid= -o args=) || exit 2",
   'root="$HOME/.bb-machines"',
-  // A relative $2 is matched as given and resolved against $HOME, an absolute one as given.
-  "case $2 in /*|'') l=$2 ;; *) l=$HOME/$2 ;; esac",
   // Each folder is matched as given and resolved: a daemon's command line carries the resolved path.
-  'for dir in "$root" "$(readlink -f "$root" 2>/dev/null)" "$1" "$(readlink -f "$1" 2>/dev/null)" "$2" "$l" "$(readlink -f "$l" 2>/dev/null)"; do',
+  'for dir in "$root" "$(readlink -f "$root" 2>/dev/null)" "$1" "$(readlink -f "$1" 2>/dev/null)"; do',
   '  [ -n "$dir" ] || continue',
   // A newline in a folder path can't be matched within one listing line: the answer is unknown.
   '  case $dir in *"',
@@ -525,7 +510,7 @@ export function registerOnaProvider(bb: BbPluginApi, deps: ProviderDeps) {
           // Values go in as positional args so nothing is interpolated into the script.
           const { exitCode } = await executorFor(deps.sshBinary, owned.envId)
             .exec({
-              command: ["bash", "-c", MOVE_MACHINE_ASIDE, "bb-ona-remove", hostId, owned.dataDir ?? ""],
+              command: ["bash", "-c", MOVE_MACHINE_ASIDE, "bb-ona-remove", hostId],
               stdin: "",
               timeoutMs: 120_000,
               signal,
@@ -605,7 +590,7 @@ export function registerOnaProvider(bb: BbPluginApi, deps: ProviderDeps) {
   async function daemonAlive(resource: OnaResource, signal: AbortSignal): Promise<boolean | null> {
     const { exitCode } = await executorFor(deps.sshBinary, resource.envId, [])
       .exec({
-        command: ["bash", "-c", DAEMON_PROBE, "bb-ona-probe", OLD_MACHINES_ROOT, resource.dataDir ?? ""],
+        command: ["bash", "-c", DAEMON_PROBE, "bb-ona-probe", OLD_MACHINES_ROOT],
         stdin: "",
         timeoutMs: 15_000,
         signal,

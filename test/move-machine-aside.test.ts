@@ -68,10 +68,9 @@ function devbox(t: TestContext, { script = SLEEPS, viaLink = false } = {}) {
   writeFileSync(join(home, "sleep"), "#!/bin/sh\n/bin/sleep 0.05\n", { mode: 0o755 });
   const started = Promise.all(readyFiles.map(ready));
   started.catch(() => {});
-  const remove = async (hostId: string, legacy = "", path = process.env.PATH, cwd?: string): Promise<number | null> => {
+  const remove = async (hostId: string, path = process.env.PATH): Promise<number | null> => {
     await started;
-    return promisify(execFile)("/bin/bash", ["-c", MOVE_MACHINE_ASIDE, "bb-ona-remove", hostId, legacy], {
-      cwd,
+    return promisify(execFile)("/bin/bash", ["-c", MOVE_MACHINE_ASIDE, "bb-ona-remove", hostId], {
       env: { ...process.env, HOME: home, PATH: path },
     }).then(
       () => 0,
@@ -124,7 +123,7 @@ for (const [tool, body] of brokenTools) {
   test(`a box whose ${tool} fails (${body}) moves nothing and exits 4`, async (t) => {
     const { home, disk, remove, running } = devbox(t);
     writeFileSync(join(home, tool), `#!/bin/sh\n${body}\n`, { mode: 0o755 });
-    assert.equal(await remove("host-1", "", `${home}:${process.env.PATH}`), 4);
+    assert.equal(await remove("host-1", `${home}:${process.env.PATH}`), 4);
     assert.deepEqual(readdirSync(disk).sort(), ["server-host-1", "server-host-10"]);
     assert.equal(running(0), true);
   });
@@ -139,7 +138,7 @@ test("a ps that fails during the stop loop leaves the folder and exits 4", async
     `#!/bin/sh\nif [ -f "$HOME/ps-ran" ]; then\n${partialPs(pids[0]!)}\nfi\ntouch "$HOME/ps-ran"; exec /bin/ps "$@"\n`,
     { mode: 0o755 },
   );
-  assert.equal(await remove("host-1", "", `${home}:${process.env.PATH}`), 4);
+  assert.equal(await remove("host-1", `${home}:${process.env.PATH}`), 4);
   assert.deepEqual(readdirSync(disk).sort(), ["server-host-1", "server-host-10"]);
 });
 
@@ -147,7 +146,7 @@ test("a ps that fails during the stop loop leaves the folder and exits 4", async
 test("a ps that exits 1 after a listing without the daemon moves nothing and exits 4", async (t) => {
   const { home, disk, remove, running, pids } = devbox(t);
   writeFileSync(join(home, "ps"), `#!/bin/sh\n${partialPs(pids[0]!)}\n`, { mode: 0o755 });
-  assert.equal(await remove("host-1", "", `${home}:${process.env.PATH}`), 4);
+  assert.equal(await remove("host-1", `${home}:${process.env.PATH}`), 4);
   assert.deepEqual(readdirSync(disk).sort(), ["server-host-1", "server-host-10"]);
   assert.equal(running(0), true);
 });
@@ -162,7 +161,7 @@ test("a daemon still listed after the forced kills keeps its folder and exits 4"
     `#!/bin/sh\n/bin/ps "$@"\necho "2147483646 1 ${folder}/npm/bin/bb-app host-daemon"\n`,
     { mode: 0o755 },
   );
-  assert.equal(await remove("host-1", "", `${home}:${process.env.PATH}`), 4);
+  assert.equal(await remove("host-1", `${home}:${process.env.PATH}`), 4);
   assert.deepEqual(readdirSync(disk).sort(), ["server-host-1", "server-host-10"]);
   assert.equal(await exitedWithin(0), true, "the TERM round must stop the daemon the listing still shows");
 });
@@ -171,7 +170,7 @@ test("a daemon still listed after the forced kills keeps its folder and exits 4"
 // no longer shows it.
 test("a daemon that ignores TERM is killed in the forced rounds and its folder moved aside", async (t) => {
   const { home, disk, remove, running, exitedWithin } = devbox(t, { script: IGNORES_TERM });
-  assert.equal(await remove("host-1", "", `${home}:${process.env.PATH}`), 0);
+  assert.equal(await remove("host-1", `${home}:${process.env.PATH}`), 0);
   const [moved, other, ...rest] = readdirSync(disk).sort();
   assert.match(moved ?? "", /^server-host-1\.old-\d{8}T\d{6}Z$/);
   assert.equal(other, "server-host-10");
@@ -183,7 +182,7 @@ test("a daemon that ignores TERM is killed in the forced rounds and its folder m
 // A daemon whose command line names its folder through ~/.bb-machines is stopped before the folder moves.
 test("a daemon run from the symlinked path is stopped and its folder moved aside", async (t) => {
   const { home, disk, remove, exitedWithin } = devbox(t, { viaLink: true });
-  assert.equal(await remove("host-1", "", `${home}:${process.env.PATH}`), 0);
+  assert.equal(await remove("host-1", `${home}:${process.env.PATH}`), 0);
   assert.match(readdirSync(disk).sort()[0] ?? "", /^server-host-1\.old-\d{8}T\d{6}Z$/);
   assert.equal(await exitedWithin(0), true, "the daemon run from the symlinked path must be stopped");
 });
@@ -191,82 +190,48 @@ test("a daemon run from the symlinked path is stopped and its folder moved aside
 // A host id that contains the folder path puts it in the script's own command line; the stop loop
 // skips the script's shell and its subshells.
 test("a host id that names the folder does not stop the script itself", async (t) => {
-  const { home, remove } = devbox(t);
-  const legacy = join(home, "legacy-9");
-  mkdirSync(legacy);
-  const real = realpathSync(legacy);
-  writeFileSync(join(legacy, "host-id"), `${real}/x\n`);
-  assert.equal(await remove(`${real}/x`, legacy), 0);
-  assert.equal(existsSync(legacy), false, "the legacy folder is moved aside");
+  const { disk, remove } = devbox(t);
+  const folder = join(disk, "server-9");
+  mkdirSync(folder);
+  const real = realpathSync(folder);
+  writeFileSync(join(folder, "host-id"), `${real}/x\n`);
+  assert.equal(await remove(`${real}/x`), 0);
+  assert.equal(existsSync(folder), false, "the folder is moved aside");
 });
 
-// A legacy folder whose path has a newline can't be matched within one listing line: exit 4, and the
+// A folder whose path has a newline can't be matched within one listing line: exit 4, and the
 // folder stays with its daemon running.
-test("a legacy folder whose path has a newline stays in place", async (t) => {
-  const { home, remove } = devbox(t);
-  const legacy = join(home, "legacy\nnl");
-  mkdirSync(legacy);
-  writeFileSync(join(legacy, "host-id"), "host-9\n");
-  const daemon = await standIn(t, `${realpathSync(legacy)}/npm/bin/bb-app`);
-  assert.equal(await remove("host-9", legacy), 4);
-  assert.equal(existsSync(join(legacy, "host-id")), true, "the folder stays");
+test("a data folder whose path has a newline stays in place", async (t) => {
+  const { disk, remove } = devbox(t);
+  const folder = join(disk, "server\nnl");
+  mkdirSync(folder);
+  writeFileSync(join(folder, "host-id"), "host-9\n");
+  const daemon = await standIn(t, `${realpathSync(folder)}/npm/bin/bb-app`);
+  assert.equal(await remove("host-9"), 4);
+  assert.equal(existsSync(join(folder, "host-id")), true, "the folder stays");
   assert.equal(daemon.exitCode === null && daemon.signalCode === null, true, "the daemon keeps running");
 });
 
-// A relative legacy dataDir resolves against $HOME, so the folder of the same name in the working folder is not matched.
-test("a relative legacy folder never signals a process outside the machine folder", async (t) => {
-  const { home, remove } = devbox(t);
-  const cwd = join(home, "cwd");
-  mkdirSync(join(cwd, "data"), { recursive: true });
-  writeFileSync(join(cwd, "data", "host-id"), "host-r\n");
-  const unrelated = await standIn(t, join(home, "other", "data", "unrelated"));
-  assert.equal(await remove("host-r", "data", undefined, cwd), 3);
-  assert.equal(existsSync(join(cwd, "data", "host-id")), true, "the relative folder stays");
-  assert.equal(
-    unrelated.exitCode === null && unrelated.signalCode === null,
-    true,
-    "the unrelated process keeps running",
-  );
-});
-
-// A relative legacy dataDir resolves against $HOME, the SSH shell's folder: its daemon stops and its folder moves aside.
-test("a relative legacy folder under HOME is moved aside and its daemon stopped", async (t) => {
-  const { home, remove } = devbox(t);
-  const legacy = join(home, "rel-legacy");
-  mkdirSync(legacy);
-  writeFileSync(join(legacy, "host-id"), "host-rel\n");
-  const daemon = await standIn(t, `${realpathSync(legacy)}/npm/bin/bb-app`);
-  assert.equal(await remove("host-rel", "rel-legacy"), 0);
-  assert.equal(existsSync(legacy), false, "the legacy folder is moved aside");
-  const stopped = () => daemon.exitCode !== null || daemon.signalCode !== null;
-  for (let tick = 0; tick < 40 && !stopped(); tick++) await delay(50);
-  assert.equal(stopped(), true, "the daemon run from HOME must be stopped");
-});
-
-// The home folder is never a machine's data folder: a legacy dataDir of "." or of $HOME names it, so it stays.
-test('a legacy dataDir of "." or $HOME leaves the home folder and its daemon in place', async (t) => {
-  const { home, remove } = devbox(t);
+// The home folder is never a machine's data folder: a folder under ~/.bb-machines that links to it stays.
+test("a machine folder that links to the home folder leaves it and its daemon in place", async (t) => {
+  const { home, disk, remove } = devbox(t);
+  symlinkSync(home, join(disk, "server-home"));
   writeFileSync(join(home, "host-id"), "host-home\n");
   const daemon = await standIn(t, `${realpathSync(home)}/npm/bin/bb-app`);
-  assert.equal(await remove("host-home", "."), 5);
-  assert.equal(await remove("host-home", home), 5);
+  assert.equal(await remove("host-home"), 5);
   assert.equal(existsSync(join(home, "host-id")), true, "the home folder stays");
   assert.equal(daemon.exitCode === null && daemon.signalCode === null, true, "the daemon keeps running");
 });
 
 // A folder above the home folder holds it, so it stays too.
-test("a legacy dataDir above the home folder leaves it in place", async (t) => {
+test("a machine folder that links above the home folder leaves it in place", async (t) => {
   const above = mkdtempSync(join(tmpdir(), "bb-ona-above-"));
   t.after(() => rmSync(above, { recursive: true, force: true }));
   const home = join(above, "home");
-  mkdirSync(home);
+  mkdirSync(join(home, ".bb-machines"), { recursive: true });
+  symlinkSync(above, join(home, ".bb-machines", "server-up"));
   writeFileSync(join(above, "host-id"), "host-up\n");
-  const code = await promisify(execFile)("/bin/bash", ["-c", MOVE_MACHINE_ASIDE, "bb-ona-remove", "host-up", ".."], {
-    env: { ...process.env, HOME: home },
-  }).then(
-    () => 0,
-    (error: unknown) => (error as { code: number | null }).code,
-  );
+  const code = await runScript({ ...process.env, HOME: home }, "host-up");
   assert.equal(code, 5);
   assert.equal(
     existsSync(join(above, "host-id")) && existsSync(home),
@@ -275,20 +240,9 @@ test("a legacy dataDir above the home folder leaves it in place", async (t) => {
   );
 });
 
-/** A folder outside any test home, holding host-id "host-h", and a stand-in daemon run from it. */
-async function legacyFolder(t: TestContext) {
-  const parent = mkdtempSync(join(tmpdir(), "bb-ona-outside-"));
-  t.after(() => rmSync(parent, { recursive: true, force: true }));
-  const folder = join(parent, "legacy");
-  mkdirSync(folder);
-  writeFileSync(join(folder, "host-id"), "host-h\n");
-  const daemon = await standIn(t, `${realpathSync(folder)}/npm/bin/bb-app`);
-  return { folder, daemon };
-}
-
-/** Runs the script for machine host-h on `legacy` under `env`; resolves to its exit code. */
-function runScript(env: NodeJS.ProcessEnv, legacy: string): Promise<number | null> {
-  return promisify(execFile)("/bin/bash", ["-c", MOVE_MACHINE_ASIDE, "bb-ona-remove", "host-h", legacy], { env }).then(
+/** Runs the script for machine `hostId` under `env`; resolves to its exit code. */
+function runScript(env: NodeJS.ProcessEnv, hostId = "host-h"): Promise<number | null> {
+  return promisify(execFile)("/bin/bash", ["-c", MOVE_MACHINE_ASIDE, "bb-ona-remove", hostId], { env }).then(
     () => 0,
     (error: unknown) => (error as { code: number | null }).code,
   );
@@ -304,39 +258,11 @@ function canEnter(dir: string): boolean {
   }
 }
 
-// Without HOME the home folder can't be resolved, so the script exits before it stops or moves anything.
-test("a legacy folder is kept and its daemon left running when HOME is unset", async (t) => {
-  const { folder, daemon } = await legacyFolder(t);
-  const env = { ...process.env };
-  delete env.HOME;
-  assert.equal(await runScript(env, folder), 5);
-  assert.equal(existsSync(join(folder, "host-id")), true, "the folder stays");
-  assert.equal(daemon.exitCode === null && daemon.signalCode === null, true, "the daemon keeps running");
-});
-
 // Bug: without HOME, a machine with no data folder exited 5 and lost the "found no bb data folder" hint.
 test("a machine with no data folder exits 3 even when HOME is unset", async () => {
   const env = { ...process.env };
   delete env.HOME;
-  assert.equal(await runScript(env, ""), 3);
-});
-
-// A HOME that can't be entered can't be resolved either: `cd` fails, and the guard must not read that as no home.
-test("a legacy folder is kept and its daemon left running when HOME can't be entered", async (t) => {
-  const home = mkdtempSync(join(tmpdir(), "bb-ona-home-"));
-  t.after(() => {
-    chmodSync(home, 0o755);
-    rmSync(home, { recursive: true, force: true });
-  });
-  chmodSync(home, 0o000);
-  if (canEnter(home)) {
-    t.skip("chmod has no effect for this user");
-    return;
-  }
-  const { folder, daemon } = await legacyFolder(t);
-  assert.equal(await runScript({ ...process.env, HOME: home }, folder), 5);
-  assert.equal(existsSync(join(folder, "host-id")), true, "the folder stays");
-  assert.equal(daemon.exitCode === null && daemon.signalCode === null, true, "the daemon keeps running");
+  assert.equal(await runScript(env), 3);
 });
 
 // Bug: a HOME that can't be entered, with no folder found, was reported as "no bb data folder".
@@ -351,7 +277,7 @@ test("a machine with no folder found exits 5 when HOME can't be entered", async 
     t.skip("chmod has no effect for this user");
     return;
   }
-  assert.equal(await runScript({ ...process.env, HOME: home }, ""), 5);
+  assert.equal(await runScript({ ...process.env, HOME: home }), 5);
 });
 
 // Bug: a remove that moved nothing said nothing, as if the folder had moved.
@@ -372,13 +298,14 @@ test("an empty host id moves nothing and exits 2", async (t) => {
   assert.deepEqual(readdirSync(disk).sort(), ["server-host-1", "server-host-10", "server-new"]);
 });
 
-// Bug: a legacy data folder that also held other machines' data folders was
+// Bug: a data folder that also held other machines' data folders was
 // moved with them, and their daemons stopped.
-test("a legacy folder that holds other machines' data folders is left alone", async (t) => {
+test("a data folder that holds other machines' data folders is left alone", async (t) => {
   const { disk, remove, running } = devbox(t);
+  symlinkSync(disk, join(disk, "server-all"));
   writeFileSync(join(disk, "host-id"), "host-3\n");
-  assert.equal(await remove("host-3", disk), 3);
-  assert.deepEqual(readdirSync(disk).sort(), ["host-id", "server-host-1", "server-host-10"]);
+  assert.equal(await remove("host-3"), 3);
+  assert.deepEqual(readdirSync(disk).sort(), ["host-id", "server-all", "server-host-1", "server-host-10"]);
   assert.equal(running(0), true);
   assert.equal(running(1), true);
 });

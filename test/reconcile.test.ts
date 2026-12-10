@@ -496,9 +496,10 @@ test("a daemon probe whose folder path has a newline answers unknown", async (t)
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const data = join(home, "a\nb");
   mkdirSync(data, { recursive: true });
+  symlinkSync(data, join(home, ".bb-machines"));
   await standIn(t, `${realpathSync(data)}/npm/bin/bb-app`);
   const env = { ...process.env, HOME: home };
-  assert.equal(spawnSync("bash", ["-c", DAEMON_PROBE, "probe", "", data], { env }).status, 2);
+  assert.equal(spawnSync("bash", ["-c", DAEMON_PROBE, "probe", ""], { env }).status, 2);
 });
 
 // The probe's own $(ps) subshell carries the folders in its command line; with no daemon running, it is not a match.
