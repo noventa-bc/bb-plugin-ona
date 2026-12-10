@@ -18,7 +18,8 @@ import {
 import { devboxOf, PROVIDER_ID, registerOnaComposition, registerOnaProvider } from "./src/provider.ts";
 import { startDaemonProxy } from "./src/proxy.ts";
 import { commands, onaCommands } from "./src/commands.ts";
-import { connectedAtKey, createSync, forgetBox, rowForRef, watchRealtime, type Row } from "./src/sync.ts";
+import { connectedAtKey, createSync, forgetBox, rowForRef, type Row } from "./src/sync.ts";
+import { watchRealtime } from "./src/realtime.ts";
 import { ALL, HostGuard, PassScheduler } from "./src/reconcile.ts";
 import { timerTick, TICK_MS } from "./src/time.ts";
 import { createThreadCost } from "./src/cost-service.ts";
