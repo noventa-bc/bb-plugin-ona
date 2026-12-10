@@ -246,7 +246,7 @@ ssh "$(bb ona host <ref>)"               # plain ssh, outside bb
 ### Manage devboxes
 
 ```sh
-bb ona status [ref]            # each machine's host id, Ona environment, adopted or created, tunnel, bb's view next to Ona's, the box's start, idle timeout, activity, branch and unpushed commits, and what the plugin last did
+bb ona status [ref]            # each machine's host id, Ona environment, adopted or created, tunnel, bb's view next to Ona's, the box's start, idle timeout, activity, branch and unpushed commits, what the plugin last did, and what to check on a removal that runs long
 bb ona sync [ref]              # re-check Ona now and repair out-of-step machines; a resume it starts is waited for up to 32 minutes after bb answers `resuming`
 bb ona rename <ref> [name]     # rename env + bb machine (random fun name if omitted); refused while bb shows its machine in a phase other than active
 bb ona reconnect <ref>         # active machines: reopen the tunnel and restart the bb daemon; refused unless bb shows the machine active and Ona shows its box running; gives up after 30 minutes ("Gave up …; last step: …")
@@ -279,6 +279,12 @@ bb machine remove ona:<name>   # created: deletes the box unless it has unpushed
   anything running from a checkout in it, with
   `ssh "$(bb ona host <box>)" 'pkill -f "$(readlink -f ~/.bb-machines)/"'`, run
   `bb machine remove <machine> --force`, then `bb ona adopt <box>`.
+- **"removing this machine for" in `bb ona status`:** the plugin has seen bb removing the machine for over 10
+  minutes, counted from when the plugin first saw it, and bb has not finished. The plugin's sync leaves a machine
+  bb is removing alone ([docs/sync.md](docs/sync.md)), so it does not stop the box meanwhile. If the plugin refused
+  the removal, its message starts "Not deleting Ona environment" and says what to do ("Add a devbox" above has the
+  same steps); deleting the box deletes the work on it. If a thread workspace's teardown failed
+  (`bb environment list --host <machine>` shows it), follow "workspace(s) may need recovery" above.
 - **"bb's workspace or thread list couldn't be read" in `bb ona status`:** bb's own list of
   that machine's threads or workspaces failed; the box isn't let go while it lasts.
   `bb plugin logs ona` has the error; the next `bb ona status` shows it cleared once bb answers.

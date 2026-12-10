@@ -9,6 +9,7 @@ import {
   GRACE_MS,
   HostGuard,
   PassScheduler,
+  REMOVING_REASON,
   type Clock,
   type MachineView,
   type OnaView,
@@ -121,6 +122,8 @@ test("creating and removing machines are bb's business", () => {
   for (const phase of ["creating", "removing", "destroyed"]) {
     assert.equal(decide(machine({ phase }), ona("STOPPED"), NOW).action, "none");
   }
+  // `bb ona status` shows its removal hint only for this reason.
+  assert.equal(decide(machine({ phase: "removing" }), ona("STOPPED"), NOW).reason, REMOVING_REASON);
 });
 
 // --- scheduler and guard, on a fake clock ---
