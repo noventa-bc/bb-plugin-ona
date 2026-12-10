@@ -50,7 +50,7 @@ npm run check        # Node pin, typecheck, lint, format check, tests
    resume and remove. They need a loopback port, so they skip themselves
    inside the agent sandbox.
 3. Write the least code that solves the whole task. Mark a known limit with a
-   `shortcut: <the limit>, <when to upgrade>` comment. Never describe an
+   `shortcut:` comment as `AGENTS.md` "How to work" says. Never describe an
    unfixed security weakness in a comment, issue or PR: report it as
    `SECURITY.md` says.
 4. Make the coupled changes `AGENTS.md` lists (README settings table, usage
@@ -95,15 +95,15 @@ npm run check        # Node pin, typecheck, lint, format check, tests
 
 ## Where things are written down
 
-| File                               | Owns                                                          |
-| ---------------------------------- | ------------------------------------------------------------- |
-| `README.md`                        | Using the plugin                                              |
-| `skills/ona-devboxes/SKILL.md`     | Agents that use the plugin inside bb                          |
-| `AGENTS.md`                        | Rules for changing the plugin                                 |
-| `FACTORY.md`                       | The maintainer's orchestrated agent flow                      |
-| `docs/owner.md`                    | How the maintainer runs agents, verifies a build and releases |
-| `.claude/agents/`                  | Standing rules of the builder, reviewer and researcher agents |
-| `docs/sync.md`, `docs/security.md` | Safety rules and the security model                           |
-| `docs/ona-notes.md`                | Facts about Ona and bb, each with a checked date              |
-| `docs/decisions/`                  | Why the rules are what they are                               |
-| `SECURITY.md`                      | How to report a vulnerability                                 |
+| File                               | Owns                                                                                                                    |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `README.md`                        | Using the plugin                                                                                                        |
+| `skills/ona-devboxes/SKILL.md`     | Agents that use the plugin inside bb                                                                                    |
+| `AGENTS.md`                        | Rules for changing the plugin                                                                                           |
+| `FACTORY.md`                       | The maintainer's orchestrated agent flow                                                                                |
+| `docs/owner.md`                    | How the maintainer runs agents, verifies a build and releases                                                           |
+| `.claude/agents/`                  | What is particular to each agent role; the standing rules are in `AGENTS.md` "Subagents" and `docs/review-standards.md` |
+| `docs/sync.md`, `docs/security.md` | Safety rules and the security model                                                                                     |
+| `docs/ona-notes.md`                | Facts about Ona and bb, each with a checked date                                                                        |
+| `docs/decisions/`                  | Why the rules are what they are                                                                                         |
+| `SECURITY.md`                      | How to report a vulnerability                                                                                           |
