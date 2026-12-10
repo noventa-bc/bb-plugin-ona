@@ -1,7 +1,7 @@
 ---
 name: builder
 description: Use for each bb-ona builder task. Builds one task in its own worktree and branch, tests first, and leaves the work staged with a handoff.
-tools: Read, Write, Edit, Bash, Glob, Grep
+tools: Read, Write, Edit, Bash, Glob, Grep, REPL
 model: opus
 effort: low
 ---
