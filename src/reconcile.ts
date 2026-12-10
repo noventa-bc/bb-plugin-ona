@@ -17,6 +17,8 @@ const MAX_BACKOFF_MS = 60 * 60_000;
 export const GIVE_UP_AFTER = 3;
 /** The idle release's action name (src/sync.ts): the one action `pastGiveUp` lets past another action's give-up (rule 5). */
 export const RELEASE_IDLE = "release-idle";
+/** What decide() says for a machine bb is removing: it builds `bb is ${phase}`, and a test ties the two; `bb ona status` keys its removal hint on it. */
+export const REMOVING_REASON = "bb is removing";
 
 export interface MachineView {
   hostId: string;

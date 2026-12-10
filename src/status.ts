@@ -1,9 +1,12 @@
 // `bb ona status`: statusRows builds one row per Ona-backed machine from a sync pass's state (bb's view beside Ona's,
 // the box facts and the last action), and formatStatus prints the rows as text.
 import { boxFacts, errorText, reasonOf, type BoxFacts, type OnaListing } from "./ona.ts";
-import { GIVE_UP_AFTER, RELEASE_IDLE, type HostGuard } from "./reconcile.ts";
+import { GIVE_UP_AFTER, RELEASE_IDLE, REMOVING_REASON, type HostGuard } from "./reconcile.ts";
 import type { OnaResource } from "./provider.ts";
 import { liveThreads, stuckThreads, type LiveThreadsArgs, type ThreadState } from "./threads.ts";
+
+/** How long bb may remove a machine before `bb ona status` points to the README entry on a stuck removal. */
+const REMOVING_HINT_MS = 10 * 60_000;
 
 // Only the all-boxes pass (`bb ona sync` with no ref) runs an idle release; every other action needs its machine's pass.
 const giveUpCommand = (action: string, machine: string) =>
@@ -82,6 +85,11 @@ export function formatStatus(rows: StatusRow[], ona: OnaHealth, now = Date.now()
     const box = row.facts ? boxLine(row.facts) : null;
     if (box) rowLines.push(box);
     if (row.now) rowLines.push(`  now: ${row.now.reason} (since ${ago(row.now.since)})`);
+    if (row.bb === "removing" && row.now?.reason === REMOVING_REASON && now - row.now.since > REMOVING_HINT_MS) {
+      rowLines.push(
+        `  the plugin has seen bb removing this machine for ${ago(row.now.since).replace(" ago", "")}; if it is stuck, see "removing this machine for" under Troubleshooting in the plugin's README`,
+      );
+    }
     if (row.last) {
       rowLines.push(
         `  last action: ${row.last.action}: ${row.last.reason} (${ago(row.last.at)})${row.last.error ? ` ERROR ${row.last.error}` : ""}`,

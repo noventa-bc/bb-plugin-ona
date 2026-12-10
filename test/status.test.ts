@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { BoxFacts } from "../src/ona.ts";
-import { GIVE_UP_AFTER } from "../src/reconcile.ts";
+import { GIVE_UP_AFTER, REMOVING_REASON } from "../src/reconcile.ts";
 import { formatStatus, type StatusRow } from "../src/status.ts";
 import { HOUR, idle, NOW, world } from "./sync-fakes.ts";
 
@@ -212,4 +212,25 @@ test("status shows the host id, Ona environment and adopted or created (fails if
   assert.deepEqual([row!.hostId, row!.envId, row!.envName, row!.adopted], ["h1", "env-h1", "box", true]);
   const line = formatStatus([statusRow({ adopted: true })], HEALTHY, NOW).split("\n")[1];
   assert.equal(line, "ona:brave-otter  host_1  bb:connected  tunnel:up  ona:running  env:brave-otter  adopted");
+});
+
+test("a machine bb has been removing for over 10 minutes gets a hint on what to check (fails at exactly 10m, or for another reason)", () => {
+  const MIN = 60_000;
+  const hint = (overrides: Partial<StatusRow>) =>
+    formatStatus([statusRow(overrides)], HEALTHY, NOW)
+      .split("\n")
+      .filter((line) => line.includes("removing this machine for"));
+  const removing = (msAgo: number) => ({ bb: "removing", now: { reason: REMOVING_REASON, since: NOW - msAgo } });
+  assert.deepEqual(hint(removing(5 * HOUR)), [
+    '  the plugin has seen bb removing this machine for 5h; if it is stuck, see "removing this machine for" under Troubleshooting in the plugin\'s README',
+  ]);
+  assert.match(hint(removing(10 * MIN + 1000))[0] ?? "", /for 10m;/);
+  assert.match(
+    hint(removing(11 * MIN))[0] ?? "",
+    /^  the plugin has seen bb removing this machine for 11m; if it is stuck, see/,
+  );
+  assert.deepEqual(hint(removing(10 * MIN)), []);
+  assert.deepEqual(hint({ ...removing(5 * HOUR), bb: "connected" }), []);
+  assert.deepEqual(hint({ bb: "removing", now: { reason: "connected", since: NOW - 5 * HOUR } }), []);
+  assert.deepEqual(hint({ bb: "removing", now: null }), []);
 });
