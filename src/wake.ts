@@ -38,7 +38,7 @@ export function notRunningInOna(machine: string, env: OnaEnvironment | undefined
   const check = `Check the box in Ona and \`bb ona status ${machine}\`.`;
   if (!env) return `${machine} is not listed in Ona, so it was not reconnected. ${check}`;
   const phase = env.status?.phase;
-  const state = short(phase ?? "unknown");
+  const state = short(phase ?? "");
   if (phase !== undefined && STOPPED.has(phase)) {
     return `${machine} is ${state} in Ona, so it was not reconnected. Run \`bb ona resume ${machine}\` to start it and reconnect.`;
   }

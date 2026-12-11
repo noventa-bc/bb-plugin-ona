@@ -232,11 +232,15 @@ test("a reconnect to a box Ona idled out fails at once without SSH", async () =>
 test("an aborted wait names the last reason it was waiting for", async () => {
   const ona = "Ona did not report box ready before the wait ended: dev container starting";
   const creating = running("PHASE_CREATING");
+  const blank = "Ona did not report box ready before the wait ended: unknown";
   const cases: [Partial<Setup>, string][] = [
     [{ phases: [creating] }, ona],
     [{ sshExits: [255] }, "Could not SSH into the devbox before the wait ended: refused"],
     // After a refused SSH try, the gate is waiting on Ona when the abort comes: Ona's reason, not the stale SSH one.
     [{ phases: ["RUNNING", "RUNNING", creating], sshExits: [255] }, ona],
+    // Bug: a blank phase left the reason "", so the abort rethrew the caller's error or the stale SSH reason.
+    [{ phases: [box("")] }, blank],
+    [{ phases: ["RUNNING", "RUNNING", box("")], sshExits: [255] }, blank],
   ];
   for (const [setup, message] of cases) {
     const controller = new AbortController();
@@ -403,4 +407,10 @@ test("readiness: a box still starting waits despite a failure message, which sta
     readiness(env({ phase: "ENVIRONMENT_PHASE_RUNNING", devcontainer: { phase: "PHASE_CREATING" }, failureMessage })),
     { state: "waiting", reason: "dev container starting" },
   );
+});
+
+// Bug: the bare prefix gave the empty waiting reason "".
+test("readiness: a box whose phase is the bare prefix waits with the reason 'unknown'", () => {
+  const env: OnaEnvironment = { id: "env-0001", metadata: {}, status: { phase: "ENVIRONMENT_PHASE_" } };
+  assert.deepEqual(readiness(env), { state: "waiting", reason: "unknown" });
 });
