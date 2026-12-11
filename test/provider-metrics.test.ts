@@ -141,10 +141,10 @@ test("a create whose createEnvironment is rejected writes connected with box=run
   assert.deepEqual(metricText(logs), ["metric connected via=create box=running secs=0 ok=0"]);
 });
 
-test("a create whose lookup fails after createEnvironment returns writes connected with box=new and ok=0, since Ona made the box (fails if the flag waits for the lookup)", async () => {
+test("a create whose lookup fails after createEnvironment returns writes connected with box=new and ok=0, since Ona made the box, and its not-found message carries no adopt hint (fails if the flag waits for the lookup or the hint shows)", async () => {
   // The box is named unlike the key, so the lookup after the create finds nothing.
   const { provider, logs } = register({ found: box("RUNNING") });
-  await assert.rejects(createNew(provider), /Ona environment .* not found/);
+  await assert.rejects(createNew(provider), /Ona environment .* not found\. Run `ona environment list`\.$/);
   assert.deepEqual(metricText(logs), ["metric connected via=create box=new secs=0 ok=0"]);
 });
 

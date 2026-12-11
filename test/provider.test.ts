@@ -182,6 +182,20 @@ test("a resume of a box Ona no longer has rejects as not found, starts nothing a
   assert.equal(releasing.size, 0);
 });
 
+test("an adopt of a box Ona does not list says \"if this one is archived, unarchive it in Ona first\" (fails if the hint is missing or drops the 'if this one is archived' condition)", async () => {
+  const { provider } = register({ found: { ...box("RUNNING"), id: "env-other" } });
+  await assert.rejects(
+    provider.create({
+      ...lifecycle(),
+      inputs: { mode: "adopt", environment: "brave-otter" },
+      key: "key-1",
+      attempt: 1,
+      signal: new AbortController().signal,
+    }),
+    /"brave-otter" not found\. Run `ona environment list`\. The listing leaves out archived boxes: if this one is archived, unarchive it in Ona first\.$/,
+  );
+});
+
 // The tests below guard the order: the tunnel closes before the lookup, so a failed lookup leaves it closed, and again
 // after the move-aside.
 test("remove of an adopted machine closes its tunnel (fails if an adopted remove deletes or stops its box)", async () => {

@@ -86,9 +86,12 @@ test("R3: a box Ona is deleting is suspended and reported gone, like a deleted o
 test("R3: an archived box is suspended and reported archived, not gone", () => {
   const decision = decide(machine(), { kind: "missing", streak: 2, archived: true }, NOW);
   assert.equal(decision.action, "suspend-observed");
-  assert.match(decision.reason, /archived/);
+  assert.match(decision.reason, /archived.*`bb machine remove <machine>`/);
   assert.doesNotMatch(decision.reason, /gone/);
-  assert.match(decide(machine(), { kind: "missing", streak: 2, archived: false }, NOW).reason, /gone/);
+  assert.match(
+    decide(machine(), { kind: "missing", streak: 2, archived: false }, NOW).reason,
+    /gone.*`bb machine remove <machine>`/,
+  );
 });
 
 test("R4: suspended in bb stays suspended even when Ona runs the box", () => {
