@@ -2,6 +2,7 @@
 // authenticated CLI on the server machine; no Ona credentials pass through bb.
 import { execFile } from "node:child_process";
 import { z } from "zod";
+import { short } from "./reconcile.ts";
 import { pollUntil } from "./time.ts";
 
 const environmentSchema = z.object({
@@ -345,7 +346,7 @@ export const isRunningAndStaying = (env: OnaEnvironment | undefined): boolean =>
 /** Whether Ona says a box can take SSH: the rule is in docs/sync.md, safety rule 1. */
 export function readiness(env: OnaEnvironment, started = false): Readiness {
   const desired = env.spec?.desiredPhase;
-  const phase = (env.status?.phase ?? "unknown").replace("ENVIRONMENT_PHASE_", "").toLowerCase();
+  const phase = short(env.status?.phase ?? "");
   const stopped = isStopped(env) || phase === "stopping";
   // A dev container can't recover from failed on its own; a stopped box's may predate the plugin's start.
   if (!stopped && env.status?.devcontainer?.phase === "PHASE_FAILED")

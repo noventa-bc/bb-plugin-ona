@@ -267,7 +267,8 @@ test(
     const { wake, calls } = register({ found: box("") });
     await assert.rejects(
       wake(adoptedResource, lifecycle().report, new AbortController().signal),
-      /so it was not started\.$/,
+      // Bug: the bare prefix printed an empty word: "Ona shows box , so it was not started."
+      /^Error: Ona shows box unknown, so it was not started\.$/,
     );
     assert.ok(!calls.includes("start"), calls.join(", "));
   },

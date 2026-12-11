@@ -6,7 +6,7 @@ import type { OnaEnvironment } from "../src/ona.ts";
 import { HostGuard } from "../src/reconcile.ts";
 import type { Row } from "../src/sync.ts";
 import { onaCommands, type OnaCommandDeps } from "../src/commands.ts";
-import { resumeCommand, type ResumeDeps } from "../src/wake.ts";
+import { notRunningInOna, resumeCommand, type ResumeDeps } from "../src/wake.ts";
 import { adoptedResource, box, connectCalls, register } from "./provider-fake.ts";
 
 const signal = () => new AbortController().signal;
@@ -167,4 +167,9 @@ test("bb ona resume and reconnect take their mark before they read the row: a cl
     assert.match(result.stderr ?? "", /while it connected, so its tunnel stays closed/, command);
     assert.equal(fake.open.has("env-1"), false, command);
   }
+});
+
+// Bug: the bare prefix printed an empty word: "box is  in Ona, ...".
+test("reconnect's refusal names a box whose phase is the bare prefix 'unknown'", () => {
+  assert.match(notRunningInOna("box", box("")), /^box is unknown in Ona, so it was not reconnected\./);
 });

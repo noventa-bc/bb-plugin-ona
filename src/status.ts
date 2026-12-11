@@ -1,7 +1,7 @@
 // `bb ona status`: statusRows builds one row per Ona-backed machine from a sync pass's state (bb's view beside Ona's,
 // the box facts and the last action), and formatStatus prints the rows as text.
 import { boxFacts, errorText, reasonOf, type BoxFacts, type OnaListing } from "./ona.ts";
-import { GIVE_UP_AFTER, RELEASE_IDLE, REMOVING_REASON, type HostGuard } from "./reconcile.ts";
+import { GIVE_UP_AFTER, RELEASE_IDLE, REMOVING_REASON, short, type HostGuard } from "./reconcile.ts";
 import type { OnaResource } from "./provider.ts";
 import { liveThreads, stuckThreads, type LiveThreadsArgs, type ThreadState } from "./threads.ts";
 
@@ -173,7 +173,7 @@ export function createStatusRows(deps: StatusRowsDeps) {
           ona: !listing?.envs.length
             ? "unknown"
             : phase !== undefined
-              ? (phase || "?").replace(/^ENVIRONMENT_PHASE_/, "").toLowerCase()
+              ? short(phase, "?")
               : seen?.archived
                 ? "archived"
                 : "missing",

@@ -112,6 +112,11 @@ test("rule 4: unknown Ona state changes nothing", () => {
   }
 });
 
+// Bug: a blank phase (sync maps a missing one to "") gave the reason "Ona is ".
+test("a blank Ona phase gives the reason 'Ona is unknown'", () => {
+  assert.deepEqual(decide(machine(), { kind: "env", phase: "" }, NOW), { action: "none", reason: "Ona is unknown" });
+});
+
 test("rule 1: nothing is done to a box Ona is starting or in any phase other than running", () => {
   for (const phase of ["STARTING", "CREATING", "PENDING", "UPDATING"]) {
     assert.equal(decide(machine(), ona(phase), NOW).action, "none");

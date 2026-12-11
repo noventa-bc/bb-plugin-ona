@@ -234,3 +234,10 @@ test("a machine bb has been removing for over 10 minutes gets a hint on what to 
   assert.deepEqual(hint({ bb: "removing", now: { reason: "connected", since: NOW - 5 * HOUR } }), []);
   assert.deepEqual(hint({ bb: "removing", now: null }), []);
 });
+
+// Bug: the bare prefix left the row's Ona word empty: "ona:".
+test("a status row reads '?' for a box whose phase is the bare prefix", async () => {
+  const { sync } = world([idle("h1", { ona: "" })]);
+  const [row] = await sync.statusRows();
+  assert.equal(row!.ona, "?");
+});

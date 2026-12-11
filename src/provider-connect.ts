@@ -80,7 +80,7 @@ export function connectHelpers(bb: BbPluginApi, deps: ProviderDeps) {
     // to delete (docs/sync.md rule 1).
     const phase = env.status?.phase ?? "";
     if (!STOPPED.has(phase)) {
-      throw new Error(`Ona shows ${env.metadata.name ?? env.id} ${short(phase || "unknown")}, so it was not started.`);
+      throw new Error(`Ona shows ${env.metadata.name ?? env.id} ${short(phase)}, so it was not started.`);
     }
     if (deleteRequested(env)) {
       throw new Error(`Ona shows ${env.metadata.name ?? env.id} deleting, so it was not started.`);

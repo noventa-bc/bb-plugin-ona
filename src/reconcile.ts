@@ -66,7 +66,9 @@ export const shownRunning = (ona: { kind: string; phase?: string }) => ona.kind 
 export const STOPPED = new Set(["ENVIRONMENT_PHASE_STOPPED", "ENVIRONMENT_PHASE_STOPPING"]);
 const GONE = new Set(["ENVIRONMENT_PHASE_DELETED", "ENVIRONMENT_PHASE_DELETING"]);
 
-export const short = (phase: string) => phase.replace(/^ENVIRONMENT_PHASE_/, "").toLowerCase();
+/** An Ona phase as the word messages print; `blank` ("unknown" by default) when Ona gave none. */
+export const short = (phase: string, blank = "unknown") =>
+  phase.replace(/^ENVIRONMENT_PHASE_/, "").toLowerCase() || blank;
 
 /** The one repair (if any) for a machine, given bb's and Ona's views. */
 export function decide(machine: MachineView, ona: OnaView, now: number): Decision {
