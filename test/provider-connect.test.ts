@@ -9,11 +9,16 @@ import type { OnaEnvironment } from "../src/ona.ts";
 
 useFakeClock();
 
-test("a STARTING box that settles to STOPPING waits for the stop, then starts (fails if it starts a stopping box)", async () => {
-  const { created, calls, tunnels } = start({
+const waitLines = (logs: { message: string }[]) =>
+  logs.map((entry) => entry.message).filter((message) => message.includes("waiting for Ona"));
+
+test("a STARTING box that settles to STOPPING waits for the stop, logs each wait, then starts (fails if it starts a stopping box, or a wait writes no log line or writes it only after the wait ends)", async () => {
+  const { created, calls, tunnels, logs } = start({
     found: box("STARTING"),
     phases: ["STARTING", "STOPPING", "STOPPING", "STOPPED", "RUNNING"],
   });
+  await settle();
+  assert.deepEqual(waitLines(logs), ["create: waiting for Ona to finish starting box"]);
   await tick(5_000, 3);
   assert.equal((await created).status, "created");
   assert.deepEqual(calls, [
@@ -26,6 +31,17 @@ test("a STARTING box that settles to STOPPING waits for the stop, then starts (f
     ...connectCalls,
   ]);
   assert.deepEqual(tunnels, ["ensure env-1"]);
+  assert.deepEqual(waitLines(logs), [
+    "create: waiting for Ona to finish starting box",
+    "create: waiting for Ona to finish stopping box",
+  ]);
+});
+
+test("bb's resume of a STOPPING box names resume in its wait line (fails if the line names a fixed caller)", async () => {
+  const { resumed, logs } = resume({ found: box("STOPPING"), phases: ["STOPPING", "STOPPED", "RUNNING"] });
+  await tick(5_000, 2);
+  await resumed;
+  assert.deepEqual(waitLines(logs), ["resume: waiting for Ona to finish stopping box"]);
 });
 
 test("a box that disappears while starting throws (fails if a missing box counts as settled)", async () => {
@@ -223,7 +239,7 @@ const startLines = (logs: { message: string }[]) => logs.filter((entry) => entry
 // Bug: on main the provider's resume and the wake called Ona's start on an archived box and on a box Ona was deleting.
 // A timeout: on a box it starts, the connect polls a clock that only ticks when the test says.
 test(
-  "bb's resume refuses a STOPPED box Ona archived or is deleting, and starts nothing (fails if ensureRunning starts it)",
+  "bb's resume refuses a STOPPED box Ona archived or is deleting, and starts nothing (fails if ensureRunning starts it or a box that needs no wait writes a wait line)",
   { timeout: 1_000 },
   async () => {
     for (const [found, refusal] of gone) {
@@ -231,6 +247,7 @@ test(
       await assert.rejects(resumed, refusal);
       assert.deepEqual(calls, ["get STOPPED"]);
       assert.deepEqual(startLines(logs), []);
+      assert.deepEqual(waitLines(logs), []);
     }
   },
 );
