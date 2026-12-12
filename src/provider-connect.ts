@@ -60,6 +60,7 @@ export function connectHelpers(bb: BbPluginApi, deps: ProviderDeps) {
       const left = deadline - Date.now();
       if (left <= 0) break;
       report.step(`Waiting for Ona to finish ${verb} ${env.metadata.name ?? env.id}`);
+      bb.log.info(`${trace.via}: waiting for Ona to finish ${verb} ${env.metadata.name ?? env.id}`);
       const settled = await pollUntil(
         async () => {
           const current = await ona.getEnvironmentIfExists(env.id, signal);
