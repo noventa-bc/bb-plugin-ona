@@ -64,6 +64,68 @@ test(
   },
 );
 
+// Bug: a failed read during the wait for Ona to finish starting a box failed the whole create.
+test("a failed read while Ona starts the box is asked again, and the create connects without a start (fails if one failed read ends the wait)", async () => {
+  const { created, calls } = start({
+    found: box("STARTING"),
+    phases: ["STARTING", new Error("ona get failed"), "RUNNING"],
+  });
+  await tick(5_000, 3);
+  assert.equal((await created).status, "created");
+  assert.deepEqual(calls.slice(0, 3), ["get STARTING", "get failed", "get RUNNING"]);
+  assert.ok(!calls.includes("start"));
+});
+
+test("reads that fail until the start wait's deadline reject with the read's error (fails if the stale read is judged)", async () => {
+  const { created, calls } = start({ found: box("STARTING"), phases: ["STARTING", new Error("ona get failed")] });
+  await tick(5_000, 200);
+  await assert.rejects(created, /ona get failed/);
+  assert.ok(!calls.includes("start"));
+});
+
+test(
+  "an abort while reads fail rejects with the abort (fails if the wait runs on to its deadline)",
+  { timeout: 1_000 },
+  async () => {
+    const { created, calls, controller } = start({
+      found: box("STARTING"),
+      phases: ["STARTING", new Error("ona get failed")],
+    });
+    await tick(5_000, 1);
+    await settle();
+    controller.abort(new Error("cancelled"));
+    await assert.rejects(created, /cancelled/);
+    assert.deepEqual(calls, ["get STARTING", "get failed"]);
+  },
+);
+
+test("reads that fail until the stop wait's deadline reject with the read's error and start nothing (fails if only the start wait fails on them)", async () => {
+  const { resumed, calls } = resume({ found: box("STOPPING"), phases: ["STOPPING", new Error("ona get failed")] });
+  await tick(5_000, 150);
+  await assert.rejects(resumed, /ona get failed/);
+  assert.ok(!calls.includes("start"));
+});
+
+test("a failed read while Ona stops the box is asked again, and the resume starts it once it reads stopped (fails if the stop wait rethrows a failed read)", async () => {
+  const { resumed, calls } = resume({
+    found: box("STOPPING"),
+    phases: ["STOPPING", new Error("ona get failed"), "STOPPED", "RUNNING"],
+  });
+  await tick(5_000, 3);
+  await resumed;
+  assert.equal(calls.filter((call) => call === "start").length, 1);
+});
+
+test("a good read after failed reads is judged when the start wait runs out (fails if a good read leaves the earlier failure, or a second failure in a row ends the wait)", async () => {
+  const { created, calls } = start({
+    found: box("STARTING"),
+    phases: ["STARTING", new Error("ona get failed"), new Error("ona get failed"), "STARTING"],
+  });
+  await tick(5_000, 200);
+  await assert.rejects(created, /not started/);
+  assert.ok(!calls.includes("start"));
+});
+
 // Bug: connect() opens the tunnel before the tunnel wait, preflight and bootstrap, so a resume or
 // create that failed after it left the tunnel open, keeping awake a box bb doesn't show active (decision 0003).
 test("a resume that fails at preflight closes the tunnel it opened and rethrows (fails if the tunnel stays open)", async () => {

@@ -59,7 +59,8 @@ box, so safety rule 1 does not gate it (checked 2026-11-06 in Ona's help: `updat
    _Why: an accidental start costs money and keeps the box up._
 
    The starts allowed; each starts the box only when Ona says it is stopped or stopping, and neither archived nor
-   being deleted (a starting box is waited for), then connects:
+   being deleted (a starting or stopping box is waited for; a failed read during that wait is unknown and asked
+   again, and a wait that ends on a failed read starts nothing), then connects:
    - a waiting thread on an active machine whose box Ona stopped (the table's row for a refused suspend, when bb's
      resume would do nothing)
    - `bb ona resume`
@@ -70,8 +71,8 @@ box, so safety rule 1 does not gate it (checked 2026-11-06 in Ona's help: `updat
    Create, resume, the wake for a waiting thread and `bb ona resume` start the box you asked for; bb's recovery
    after a restart, and `bb machine remove` on a suspended machine that still has a workspace bb created on it,
    start one you did not ask to start (decision 0002) (`ona environment create` for a new box, else
-   `ona environment start` when Ona shows it stopped or stopping and neither archived nor being deleted, a starting box
-   being waited for; any other box is not started), then connect.
+   `ona environment start` when Ona shows it stopped or stopping and neither archived nor being deleted, a starting or
+   stopping box being waited for; any other box is not started), then connect.
 
    **SSH.** Ona's SSH starts a stopped box, so the plugin uses SSH (tunnel connect and reconnect, `bb ona reconnect`,
    daemon check, cost collector, and the cleanup when you remove an adopted box's machine) only when Ona, asked right

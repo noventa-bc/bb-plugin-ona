@@ -43,8 +43,8 @@ export function connectHelpers(bb: BbPluginApi, deps: ProviderDeps) {
   /**
    * Starts a stopped box, after Ona's own starts and stops finish. Resolves true when it called `ona.start`, and false
    * when no start was called (the box was running, or Ona started it during the waits). The waits share one 25-minute
-   * deadline: a 15-minute start wait plus a 10-minute stop wait. A wait that runs out judges the box as the read that
-   * began the wait showed it.
+   * deadline: a 15-minute start wait plus a 10-minute stop wait. A failed read is asked again. A wait that runs out
+   * judges the box as the read that began the wait showed it, or fails with its last read's error when that read failed.
    */
   async function ensureRunning(
     env: OnaEnvironment,
@@ -61,9 +61,19 @@ export function connectHelpers(bb: BbPluginApi, deps: ProviderDeps) {
       if (left <= 0) break;
       report.step(`Waiting for Ona to finish ${verb} ${env.metadata.name ?? env.id}`);
       bb.log.info(`${trace.via}: waiting for Ona to finish ${verb} ${env.metadata.name ?? env.id}`);
+      // The last read's error, while it failed: a failed read is unknown, so the wait asks again (decision 0005).
+      let failed: Error | undefined;
       const settled = await pollUntil(
         async () => {
-          const current = await ona.getEnvironmentIfExists(env.id, signal);
+          let current;
+          try {
+            current = await ona.getEnvironmentIfExists(env.id, signal);
+            failed = undefined;
+          } catch (error) {
+            // An abort cuts pollUntil's sleep short, and pollUntil throws it at its next check.
+            failed = error as Error;
+            return undefined;
+          }
           if (!current) throw new Error(`Ona environment ${env.metadata.name ?? env.id} disappeared while ${verb}.`);
           const stillWaiting =
             verb === "starting" ? isStarting(current) : current.status?.phase === "ENVIRONMENT_PHASE_STOPPING";
@@ -71,7 +81,9 @@ export function connectHelpers(bb: BbPluginApi, deps: ProviderDeps) {
         },
         { deadlineMs: Math.min((verb === "starting" ? 15 : 10) * 60_000, left), intervalMs: 5_000, signal },
       );
-      // A wait that runs out keeps the box as the read that began the wait showed it: judged below.
+      // A wait that runs out on a failed read fails with it; after a good read, it keeps the box as the read that
+      // began the wait showed it: judged below.
+      if (!settled && failed) throw failed;
       if (!settled) break;
       env = settled;
     }
