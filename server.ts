@@ -68,7 +68,7 @@ export default async function plugin(bb: BbPluginApi) {
       type: "boolean",
       label: "Repair devboxes changed outside bb",
       description:
-        "When a box is started, stopped, restarted or deleted outside bb (Ona UI, ona CLI), bring bb back in step: restart bb's daemon on a box that came back. Off: stopped or deleted boxes are still marked suspended, tunnels still reopen, idle boxes are still let go after `idleDisconnect`, and a waiting thread still resumes or starts a stopped box, as does bb's recovery after a restart; everything else is only reported by `bb ona status`. A changed setting applies after `bb plugin reload ona`.",
+        "When a box is started, stopped, restarted or deleted outside bb (Ona UI, ona CLI), bring bb back in step: restart bb's daemon on a box that came back. Off: stopped or deleted boxes are still marked suspended, tunnels still reopen, idle boxes are still let go after `idleDisconnect`, and a waiting thread still resumes or starts a stopped box, as do bb's recovery after a restart and its resume before a removal; everything else is only reported by `bb ona status`. A changed setting applies after `bb plugin reload ona`.",
       default: true,
     },
   });

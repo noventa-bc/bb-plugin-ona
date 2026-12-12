@@ -90,8 +90,8 @@ export function decide(machine: MachineView, ona: OnaView, now: number): Decisio
       action: "suspend-observed",
       reason:
         ona.kind === "missing" && ona.archived
-          ? "the Ona environment is archived; unarchive it in Ona, or remove the machine with `bb machine remove`"
-          : "the Ona environment is gone; remove the machine with `bb machine remove`",
+          ? "the Ona environment is archived; unarchive it in Ona, or remove the machine with `bb machine remove <machine>`"
+          : "the Ona environment is gone; remove the machine with `bb machine remove <machine>`",
     };
   }
   // Before "connected": after a reload bb shows the host connected until it notices the old tunnel is gone.

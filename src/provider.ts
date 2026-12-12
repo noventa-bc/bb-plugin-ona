@@ -211,9 +211,9 @@ export function registerOnaProvider(bb: BbPluginApi, deps: ProviderDeps) {
 
   const { ona, tunnels, executorFor = sshExecutor } = deps;
 
-  async function requireEnv(ref: string, signal: AbortSignal): Promise<OnaEnvironment> {
+  async function requireEnv(ref: string, signal: AbortSignal, hint = ""): Promise<OnaEnvironment> {
     const env = await ona.findEnvironment(ref, signal);
-    if (!env) throw new Error(`Ona environment "${ref}" not found. Run \`ona environment list\`.`);
+    if (!env) throw new Error(`Ona environment "${ref}" not found. Run \`ona environment list\`.${hint}`);
     return env;
   }
 
@@ -287,7 +287,11 @@ export function registerOnaProvider(bb: BbPluginApi, deps: ProviderDeps) {
       let env: OnaEnvironment;
       let adopted: boolean;
       if (inputs.mode === "adopt") {
-        env = await requireEnv(inputs.environment!, signal);
+        env = await requireEnv(
+          inputs.environment!,
+          signal,
+          " The listing leaves out archived boxes: if this one is archived, unarchive it in Ona first.",
+        );
         adopted = true;
         // Refused before the checkpoint, so bb's cleanup of this create is reconcileCleanup, which leaves the other
         // machine's tunnel and keys alone.
