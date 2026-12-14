@@ -64,6 +64,36 @@ test(
   },
 );
 
+// Bug: a caller that aborted as the wait's settling read returned still had Ona's start called.
+test(
+  "a create whose caller aborts as the wait's settling read returns STOPPED rejects and starts nothing (fails if ensureRunning skips the abort check before the start, checks it after the start step, or marks the trace started before it)",
+  { timeout: 1_000 },
+  async () => {
+    const settling = () => (controller.abort(new Error("cancelled")), "STOPPED");
+    const { created, calls, logs, steps, controller } = start({
+      found: box("STARTING"),
+      phases: ["STARTING", settling],
+    });
+    await tick(5_000);
+    await assert.rejects(created, /cancelled/);
+    assert.deepEqual(calls, ["get STARTING", "get STOPPED"]);
+    assert.ok(!logs.some((entry) => entry.message.startsWith("metric start")));
+    assert.ok(!steps.some((step) => step.startsWith("Starting Ona environment")));
+    assert.ok(logs.some((entry) => /^metric connected via=create box=running secs=\d+ ok=0$/.test(entry.message)));
+  },
+);
+
+test(
+  "a create whose caller aborts before the start, on a stopped box, rejects and starts nothing (fails if the abort check runs only while a wait runs)",
+  { timeout: 1_000 },
+  async () => {
+    const { created, calls, controller } = start({ found: box("STOPPED") });
+    controller.abort(new Error("cancelled"));
+    await assert.rejects(created, /cancelled/);
+    assert.deepEqual(calls, []);
+  },
+);
+
 // Bug: a failed read during the wait for Ona to finish starting a box failed the whole create.
 test("a failed read while Ona starts the box is asked again, and the create connects without a start (fails if one failed read ends the wait)", async () => {
   const { created, calls } = start({

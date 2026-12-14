@@ -45,6 +45,7 @@ export function connectHelpers(bb: BbPluginApi, deps: ProviderDeps) {
    * when no start was called (the box was running, or Ona started it during the waits). The waits share one 25-minute
    * deadline: a 15-minute start wait plus a 10-minute stop wait. A failed read is asked again. A wait that runs out
    * judges the box as the read that began the wait showed it, or fails with its last read's error when that read failed.
+   * A caller that aborted before Ona's start is called is not started.
    */
   async function ensureRunning(
     env: OnaEnvironment,
@@ -103,6 +104,7 @@ export function connectHelpers(bb: BbPluginApi, deps: ProviderDeps) {
         `Ona shows ${env.metadata.name ?? env.id} archived, so it was not started. Unarchive it in Ona, then try again.`,
       );
     }
+    signal.throwIfAborted();
     report.step(`Starting Ona environment ${env.metadata.name ?? env.id}`);
     // Logged before the call on purpose: a start that fails may still have started the box, so the line records
     // the attempt.

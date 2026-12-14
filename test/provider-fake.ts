@@ -25,8 +25,8 @@ export const adoptedResource = { envId: "env-1", envName: "box", adopted: true, 
 
 /**
  * `phases`: what `getEnvironmentIfExists` returns for `found`'s id, in turn, the last one repeated: a phase, a box,
- * null (a box Ona no longer has) or an Error (the lookup throws). Without phases it returns `found`; any other id
- * gets null. `findEnvironment` finds `found` only by its name.
+ * null (a box Ona no longer has), an Error (the lookup throws) or a function called at the read that returns a phase
+ * or a box. Without phases it returns `found`; any other id gets null. `findEnvironment` finds `found` only by its name.
  * `lookupFails`: `findEnvironment` throws, and so does `getEnvironmentIfExists` for `found`'s id.
  * `unpushed`: the box has unpushed commits, so a remove is refused.
  * `uncommitted`: the box has uncommitted files and no unpushed commits, so a remove is refused.
@@ -53,7 +53,7 @@ export const adoptedResource = { envId: "env-1", envName: "box", adopted: true, 
  */
 export type Setup = {
   found: OnaEnvironment;
-  phases?: (string | OnaEnvironment | Error | null)[];
+  phases?: (string | OnaEnvironment | Error | null | (() => string | OnaEnvironment))[];
   lookupFails?: boolean;
   unpushed?: boolean;
   uncommitted?: boolean;
@@ -188,7 +188,8 @@ export function register({
         calls.push("get RUNNING");
         return { ...found, ...box("RUNNING"), status: { phase: "ENVIRONMENT_PHASE_RUNNING", content: { git } } };
       }
-      const answer = phases.length ? next(phases)! : found;
+      const entry = phases.length ? next(phases)! : found;
+      const answer = typeof entry === "function" ? entry() : entry;
       if (answer instanceof Error) {
         calls.push("get failed");
         throw answer;
@@ -361,8 +362,9 @@ export const lifecycle = (steps: string[] = []) => ({
 export function start(setup: Setup) {
   const { provider, ...rest } = register(setup);
   const controller = new AbortController();
+  const steps: string[] = [];
   const created = provider.create({
-    ...lifecycle(),
+    ...lifecycle(steps),
     inputs: { mode: "adopt", environment: "box" },
     key: "key-1",
     attempt: 1,
@@ -370,7 +372,7 @@ export function start(setup: Setup) {
   });
   // Settled either way; the test awaits `created` itself.
   created.catch(() => {});
-  return { created, controller, ...rest };
+  return { created, controller, steps, ...rest };
 }
 
 /** `resume` of the adopted machine, started. */
