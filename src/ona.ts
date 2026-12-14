@@ -335,6 +335,12 @@ function firstLine(text: string): string | undefined {
 /** The first non-blank line of Ona's error, trimmed, or "no listing". */
 export const reasonOf = (error: string | null) => firstLine(error ?? "") ?? "no listing";
 
+/** A failed read's reason for a progress line. One line only: the rest is Ona's stderr (rule 7). */
+export function readFailureReason(error: unknown): string {
+  if (error instanceof z.ZodError) return "Ona's answer could not be read";
+  return firstLine(errorText(error)) ?? "no reason given";
+}
+
 /** A desired phase that means Ona is taking the box down; any other value (RUNNING, the proto default) doesn't. */
 const isStopIntent = (desired: string | null | undefined) =>
   desired === "ENVIRONMENT_PHASE_STOPPED" || desired === "ENVIRONMENT_PHASE_DELETED";
@@ -400,9 +406,7 @@ export async function waitForReady(
         env = await ona.getEnvironmentIfExists(envId, signal);
       } catch (error) {
         if (signal.aborted) throw error;
-        // One line only: the rest is Ona's stderr, more than the progress line needs (rule 7).
-        if (error instanceof z.ZodError) return wait("Ona's answer could not be read");
-        return wait(firstLine(errorText(error)) ?? "no reason given");
+        return wait(readFailureReason(error));
       }
       if (!env) throw new NotReadyError(`Ona environment ${current} disappeared.`);
       current = env.metadata.name ?? current;

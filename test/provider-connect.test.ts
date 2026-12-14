@@ -12,8 +12,8 @@ useFakeClock();
 const waitLines = (logs: { message: string }[]) =>
   logs.map((entry) => entry.message).filter((message) => message.includes("waiting for Ona"));
 
-test("a STARTING box that settles to STOPPING waits for the stop, logs each wait, then starts (fails if it starts a stopping box, or a wait writes no log line or writes it only after the wait ends)", async () => {
-  const { created, calls, tunnels, logs } = start({
+test("a STARTING box that settles to STOPPING waits for the stop, logs each wait, then starts (fails if it starts a stopping box, or a wait writes no log line or writes it only after the wait ends, or a wait with no failed read writes a 'Waiting for Ona: ' step)", async () => {
+  const { created, calls, tunnels, logs, steps } = start({
     found: box("STARTING"),
     phases: ["STARTING", "STOPPING", "STOPPING", "STOPPED", "RUNNING"],
   });
@@ -35,6 +35,7 @@ test("a STARTING box that settles to STOPPING waits for the stop, logs each wait
     "create: waiting for Ona to finish starting box",
     "create: waiting for Ona to finish stopping box",
   ]);
+  assert.ok(!steps.some((step) => step.startsWith("Waiting for Ona: ")));
 });
 
 test("bb's resume of a STOPPING box names resume in its wait line (fails if the line names a fixed caller)", async () => {
@@ -154,6 +155,82 @@ test("a good read after failed reads is judged when the start wait runs out (fai
   await tick(5_000, 200);
   await assert.rejects(created, /not started/);
   assert.ok(!calls.includes("start"));
+});
+
+const waitSteps = (steps: string[]) => steps.filter((step) => step.startsWith("Waiting for Ona"));
+
+test("failed reads with one reason write one step, and a later STARTING read puts the wait line back (fails if a failed read keeps the wait line or repeats its step)", async () => {
+  const { created, steps } = start({
+    found: box("STARTING"),
+    phases: ["STARTING", new Error("ona get failed"), new Error("ona get failed"), "STARTING", "RUNNING"],
+  });
+  await tick(5_000, 5);
+  await created;
+  assert.deepEqual(waitSteps(steps), [
+    "Waiting for Ona to finish starting box",
+    "Waiting for Ona: ona get failed",
+    "Waiting for Ona to finish starting box",
+  ]);
+});
+
+test("failed reads with two reasons write a step for each (fails if only the first reason shows)", async () => {
+  const { created, steps } = start({
+    found: box("STARTING"),
+    phases: ["STARTING", new Error("ona get failed"), new Error("ona timed out"), "RUNNING"],
+  });
+  await tick(5_000, 4);
+  await created;
+  assert.deepEqual(waitSteps(steps), [
+    "Waiting for Ona to finish starting box",
+    "Waiting for Ona: ona get failed",
+    "Waiting for Ona: ona timed out",
+  ]);
+});
+
+test("failed reads in a start wait and then a stop wait each write their step and put their own wait line back (fails if a stop wait writes no failed-read step or does not put its wait line back, or a step text is carried from one wait into the next)", async () => {
+  const { resumed, steps } = resume({
+    found: box("STARTING"),
+    phases: [
+      "STARTING",
+      new Error("ona get failed"),
+      "STOPPING",
+      new Error("ona get failed"),
+      "STOPPING",
+      "STOPPED",
+      "RUNNING",
+    ],
+  });
+  await tick(5_000, 7);
+  await resumed;
+  assert.deepEqual(waitSteps(steps), [
+    "Waiting for Ona to finish starting box",
+    "Waiting for Ona: ona get failed",
+    "Waiting for Ona to finish stopping box",
+    "Waiting for Ona: ona get failed",
+    "Waiting for Ona to finish stopping box",
+  ]);
+});
+
+test("a failed read's step shows only the first line of its error (fails if Ona's stderr reaches the progress line, rule 7)", async () => {
+  const { created, steps } = start({
+    found: box("STARTING"),
+    phases: ["STARTING", new Error("ona get failed\nsecret detail"), "RUNNING"],
+  });
+  await tick(5_000, 3);
+  await created;
+  assert.ok(steps.includes("Waiting for Ona: ona get failed"));
+  assert.ok(!steps.some((step) => step.includes("secret detail")));
+});
+
+test('a read that fails as the caller aborts rejects with the abort and writes no step for it (fails if an aborted read writes a "Waiting for Ona: " step)', async () => {
+  const abortThenFail = () => {
+    controller.abort(new Error("cancelled"));
+    throw new Error("ona get failed");
+  };
+  const { created, controller, steps } = start({ found: box("STARTING"), phases: ["STARTING", abortThenFail] });
+  await tick(5_000, 1);
+  await assert.rejects(created, /cancelled/);
+  assert.ok(!steps.some((step) => step.startsWith("Waiting for Ona: ")));
 });
 
 // Bug: connect() opens the tunnel before the tunnel wait, preflight and bootstrap, so a resume or
