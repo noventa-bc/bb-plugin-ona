@@ -6,6 +6,7 @@ import {
   isRunning,
   isStarting,
   metric,
+  readFailureReason,
   waitForReady,
   type OnaEnvironment,
 } from "./ona.ts";
@@ -60,7 +61,12 @@ export function connectHelpers(bb: BbPluginApi, deps: ProviderDeps) {
       const verb = isStarting(env) ? "starting" : "stopping";
       const left = deadline - Date.now();
       if (left <= 0) break;
-      report.step(`Waiting for Ona to finish ${verb} ${env.metadata.name ?? env.id}`);
+      const waitLine = `Waiting for Ona to finish ${verb} ${env.metadata.name ?? env.id}`;
+      let shown = waitLine;
+      const show = (line: string) => {
+        if (line !== shown) report.step((shown = line));
+      };
+      report.step(waitLine);
       bb.log.info(`${trace.via}: waiting for Ona to finish ${verb} ${env.metadata.name ?? env.id}`);
       // The last read's error, while it failed: a failed read is unknown, so the wait asks again (decision 0005).
       let failed: Error | undefined;
@@ -73,11 +79,13 @@ export function connectHelpers(bb: BbPluginApi, deps: ProviderDeps) {
           } catch (error) {
             // An abort cuts pollUntil's sleep short, and pollUntil throws it at its next check.
             failed = error as Error;
+            if (!signal.aborted) show(`Waiting for Ona: ${readFailureReason(error)}`);
             return undefined;
           }
           if (!current) throw new Error(`Ona environment ${env.metadata.name ?? env.id} disappeared while ${verb}.`);
           const stillWaiting =
             verb === "starting" ? isStarting(current) : current.status?.phase === "ENVIRONMENT_PHASE_STOPPING";
+          if (stillWaiting) show(waitLine);
           return stillWaiting ? undefined : current;
         },
         { deadlineMs: Math.min((verb === "starting" ? 15 : 10) * 60_000, left), intervalMs: 5_000, signal },
